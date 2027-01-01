@@ -1,0 +1,35 @@
+# Changelog — LeagueFriendly
+
+Projekt stosuje **wersjonowanie semantyczne** (`MAJOR.MINOR.PATCH`):
+- **`1.0.x` (PATCH)** — poprawki błędów, kalibracje i drobne usprawnienia.
+- **`1.x.0` (MINOR)** — nowe funkcje, zakładki i możliwości aplikacji.
+- **`x.0.0` (MAJOR)** — duże przebudowy architektury lub przełomowe wydania.
+
+Każde wydanie otrzymuje:
+1. Aktualizację numeru `version` w `package.json` (widocznego też na górnym pasku w aplikacji).
+2. Wpis w tym pliku z krótką listą zmian (**Dodano** / **Poprawiono** / **Zmieniono**).
+3. Opisowy commit oraz adnotowany tag Git (`vX.Y.Z`) wypchnięty na GitHuba.
+
+---
+
+## [1.0.0] — 2027-01-01
+
+Pierwsze pełne wydanie **LeagueFriendly** — zgodne z zasadami Riot Games.
+
+### Dodano
+- Aplikację desktopową na drugi monitor / pod grę (ciemny styl Hextech-Obsidian) z opcją ukrycia do zasobnika systemowego (tray) w Ustawieniach.
+- Chowaną nakładkę w grze przełączaną skrótem **`Ctrl + Z`** (konfigurowalnym) oraz klawiszem `ESC`.
+- Nakładkę różnicy złota z przedmiotów nad tabelą wyników **`Tab`** (wyliczanej wyłącznie z widocznych itemków przez Live Client Data API `127.0.0.1:2999`).
+- Pobieranie live mety i buildów z **`u.gg`** (`stats2.u.gg`) z 6-godzinnym cache i fallbackiem oraz ikony postaci, czarów, przedmiotów, run i odłamków z **Data Dragon / CommunityDragon**.
+- Automatyczny i ręczny (1-klik) import run, czarów przywoływacza oraz zestawu przedmiotów do sklepu pod nazwą **`LeagueFriendly: [nazwa postaci]`**.
+- Obsługę **Riot Developer API** (`ACCOUNT-V1`, `LEAGUE-V4`, `MATCH-V5`, `SPECTATOR-V5`, `CHAMPION-MASTERY-V4`) z limiterem zapytań, cache'em meczów i przyciskiem *Testuj klucz* w Ustawieniach.
+- Analizę i tagi stylu gry (m.in. *Maszyna do farmy*, *Mistrz wizji*, *Słaba wizja*, *Często ginie*, *Bezpieczny gracz*, *OTP / Main*, *Seria wygranych/porażek*, *Agresywny*, *Pierwsza krew*).
+- Zwięzły ekran podsumowania po grze (bez zbędnych porównań farmy/KDA na rangach).
+- Błyskawiczny przełącznik **`Flash [D] [F]`** na górnym pasku oraz przy czarach w buildzie (także w `Ctrl + Z`), z natychmiastową podmianą czarów w Champ Select.
+- Tryb **Demo** oraz 5-sekundowy **podgląd nakładki Tab** do kalibracji bez uruchamiania gry.
+- Własną ikonę (`build/icon.png` / `build/icon.ico`) oraz paczki Windows `.exe` (**Setup** NSIS + **Portable**).
+- Dynamiczny znacznik wersji (`v1.0.0`) w pasku tytułowym aplikacji oraz niniejszy `CHANGELOG.md`.
+
+### Poprawiono
+- Pozycjonowanie i skalowanie nakładki **`Tab`** dla rozdzielczości **1080p / 2K / 4K** (`PER_MONITOR_AWARE_V2`, `screen.screenToDipRect`, współrzędne `vh` oraz suwak *Odstęp wierszy (HUD)*).
+- Wyświetlanie rang w trakcie gry dzięki auto-wykrywaniu regionu (`EUN1` / `EUW1` itd.) i 3-warstwowemu scoutingowi (*LCU gameflow session → Spectator V5 → Live Client Data API*).

@@ -89,6 +89,7 @@ function buildSnapshot(): AppSnapshot {
   const realHistory = settingsStore.getHistory();
 
   return {
+    appVersion: app.getVersion(),
     settings,
     lcu: lcuClient.getStatus(),
     staticDataReady: Boolean(staticData),

@@ -311,6 +311,7 @@ export interface LcuStatus {
 }
 
 export interface AppSnapshot {
+  appVersion: string;
   settings: AppSettings;
   lcu: LcuStatus;
   staticDataReady: boolean;

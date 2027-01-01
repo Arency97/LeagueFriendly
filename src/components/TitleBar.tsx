@@ -33,6 +33,9 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
         </div>
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-bold tracking-wide text-hextech-goldLight">LeagueFriendly</span>
+          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-hextech-gold/15 border border-hextech-gold/40 text-hextech-gold">
+            v{snapshot.appVersion}
+          </span>
           <span className="text-[10px] font-medium text-slate-400">Patch {snapshot.staticVersion}</span>
         </div>
 
