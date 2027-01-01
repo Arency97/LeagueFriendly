@@ -1,6 +1,6 @@
 import React from 'react';
-import { Eye, Minus, Square, X, FlaskConical, Wifi, WifiOff } from 'lucide-react';
-import { AppSnapshot } from '../shared/types';
+import { Eye, Lock, Minus, Square, X, FlaskConical, Wifi, WifiOff } from 'lucide-react';
+import { AppSnapshot, isFlashSlotLocked } from '../shared/types';
 import { getTranslations } from '../shared/i18n';
 
 interface TitleBarProps {
@@ -18,6 +18,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
       snapshot.liveGold.isActive ||
       snapshot.lcu.phase === 'InProgress'
   );
+  const flashLocked = isFlashSlotLocked(snapshot.lcu.phase, snapshot.liveGold.isActive);
 
   return (
     <header className="h-11 bg-obsidian-950/95 border-b border-obsidian-600/60 flex items-center justify-between px-3 drag-region shrink-0">
@@ -81,19 +82,32 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
           ))}
         </div>
 
-        {/* Instant 1-click Flash D / F Toggle */}
+        {/* Instant 1-click Flash D / F Toggle (locked after Champ Select) */}
         <div
-          className="flex items-center bg-obsidian-800/90 border border-obsidian-600 rounded-md p-0.5 gap-0.5"
-          title={t.titleBar.flashTooltip}
+          className={`flex items-center bg-obsidian-800/90 border border-obsidian-600 rounded-md p-0.5 gap-0.5 ${
+            flashLocked ? 'opacity-65' : ''
+          }`}
+          title={flashLocked ? t.titleBar.flashLockedTooltip : t.titleBar.flashTooltip}
         >
-          <span className="text-[10px] font-semibold text-slate-400 px-1.5">Flash</span>
+          <span className="flex items-center text-[10px] font-semibold text-slate-400 px-1.5">
+            Flash
+            {flashLocked && <Lock className="w-2.5 h-2.5 text-slate-500 ml-1" />}
+          </span>
           {(['D', 'F'] as const).map((key) => (
             <button
               key={key}
-              onClick={() => void window.leagueFriendly.updateSettings({ flashSlot: key })}
+              disabled={flashLocked}
+              onClick={() => {
+                if (flashLocked) return;
+                void window.leagueFriendly.updateSettings({ flashSlot: key });
+              }}
               className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition ${
+                flashLocked ? 'opacity-50 cursor-not-allowed' : ''
+              } ${
                 snapshot.settings.flashSlot === key
                   ? 'bg-hextech-gold text-obsidian-950 shadow'
+                  : flashLocked
+                  ? 'text-slate-500'
                   : 'text-slate-400 hover:text-white'
               }`}
             >

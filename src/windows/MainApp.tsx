@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Users, Flame, History, Settings } from 'lucide-react';
-import { AppSettings, AppSnapshot, RoleKey, StaticGameData } from '../shared/types';
+import { AppSettings, AppSnapshot, isFlashSlotLocked, RoleKey, StaticGameData } from '../shared/types';
 import { getTranslations } from '../shared/i18n';
 import { TitleBar } from '../components/TitleBar';
 import { LobbyView } from '../components/LobbyView';
@@ -29,6 +29,7 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
 
   const lang = snapshot.settings.language;
   const t = getTranslations(lang);
+  const flashLocked = isFlashSlotLocked(snapshot.lcu.phase, snapshot.liveGold.isActive);
 
   const handleImport = async (
     type: 'all' | 'runes' | 'spells' | 'items',
@@ -114,12 +115,14 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
                 staticData={staticData}
                 activeBuild={snapshot.activeBuild}
                 flashSlot={snapshot.settings.flashSlot}
+                flashLocked={flashLocked}
                 importStatus={snapshot.importStatus}
                 liveGold={snapshot.liveGold}
                 language={lang}
                 onSelectBuild={async (id, r, force) => {
                   await window.leagueFriendly.getChampionBuild(id, r, force);
                 }}
+                onClearBuild={() => window.leagueFriendly.clearActiveBuild()}
                 onImport={handleImport}
               />
             )}
@@ -131,7 +134,11 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
               />
             )}
             {tab === 'settings' && (
-              <SettingsView settings={snapshot.settings} onUpdate={handleUpdateSettings} />
+              <SettingsView
+                settings={snapshot.settings}
+                flashLocked={flashLocked}
+                onUpdate={handleUpdateSettings}
+              />
             )}
           </main>
         </div>

@@ -4,6 +4,7 @@ export type GameflowPhase =
   | 'Matchmaking'
   | 'ReadyCheck'
   | 'ChampSelect'
+  | 'GameStart'
   | 'InProgress'
   | 'WaitingForStats'
   | 'PreEndOfGame'
@@ -41,7 +42,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableTabGoldOverlay: true,
   tabOverlayOffsetY: 0,
   tabOverlayScale: 1,
-  tabOverlayRowGap: 7.0,
+  tabOverlayRowGap: 7.1,
   autoImportRunes: true,
   autoImportSpells: true,
   autoImportItemSet: true,
@@ -347,6 +348,7 @@ export interface LeagueFriendlyBridge {
   resizeOverlay: (width: number, height: number) => Promise<void>;
   previewTabOverlay: (durationMs?: number) => Promise<void>;
   getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<ChampionBuild>;
+  clearActiveBuild: () => Promise<void>;
   getMetaTierList: (role: RoleKey, forceRefresh?: boolean) => Promise<MetaTierEntry[]>;
   importRunes: (championId: number, role: RoleKey) => Promise<ImportStatus>;
   importSpells: (championId: number, role: RoleKey) => Promise<ImportStatus>;
@@ -358,4 +360,16 @@ export interface LeagueFriendlyBridge {
   resetLaneOrder: () => Promise<void>;
   windowAction: (action: 'minimize' | 'maximize' | 'hide' | 'quit') => void;
   onSnapshot: (callback: (snapshot: AppSnapshot) => void) => () => void;
+}
+
+export function isFlashSlotLocked(
+  phase: GameflowPhase | string,
+  liveGoldActive: boolean
+): boolean {
+  return (
+    phase === 'GameStart' ||
+    phase === 'InProgress' ||
+    phase === 'Reconnect' ||
+    liveGoldActive
+  );
 }

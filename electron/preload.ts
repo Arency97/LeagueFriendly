@@ -11,6 +11,7 @@ const bridge: LeagueFriendlyBridge = {
   previewTabOverlay: (durationMs?: number) => ipcRenderer.invoke('lf:previewTabOverlay', durationMs),
   getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) =>
     ipcRenderer.invoke('lf:getChampionBuild', championId, role, forceRefresh),
+  clearActiveBuild: () => ipcRenderer.invoke('lf:clearActiveBuild'),
   getMetaTierList: (role: RoleKey, forceRefresh?: boolean) =>
     ipcRenderer.invoke('lf:getMetaTierList', role, forceRefresh),
   importRunes: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importRunes', championId, role),

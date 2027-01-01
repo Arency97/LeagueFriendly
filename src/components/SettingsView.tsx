@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Monitor, Eye, Coins, Download, ShieldCheck, RefreshCw } from 'lucide-react';
+import { Monitor, Eye, Coins, Download, Lock, ShieldCheck, RefreshCw } from 'lucide-react';
 import { AppSettings } from '../shared/types';
 import { getTranslations } from '../shared/i18n';
 
 interface SettingsViewProps {
   settings: AppSettings;
+  flashLocked?: boolean;
   onUpdate: (partial: Partial<AppSettings>) => Promise<void>;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ settings, flashLocked = false, onUpdate }) => {
   const t = getTranslations(settings.language);
   const [cacheMsg, setCacheMsg] = useState('');
   const [apiTest, setApiTest] = useState<{ ok: boolean; message: string } | null>(null);
@@ -237,17 +238,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
 
         <div className="flex items-center justify-between pt-3 mt-1 border-t border-obsidian-600/50">
           <div>
-            <div className="text-xs font-bold text-slate-100">{t.settings.flashPosLabel}</div>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+              <span>{t.settings.flashPosLabel}</span>
+              {flashLocked && <Lock className="w-3 h-3 text-slate-400" />}
+            </div>
             <div className="text-[11px] text-slate-400">{t.settings.flashPosDesc}</div>
+            {flashLocked && (
+              <div className="text-[10px] text-amber-300/90 mt-0.5">{t.settings.flashLockedNote}</div>
+            )}
           </div>
           <div className="flex gap-1.5">
             {(['D', 'F'] as const).map((key) => (
               <button
                 key={key}
-                onClick={() => void onUpdate({ flashSlot: key })}
+                disabled={flashLocked}
+                onClick={() => {
+                  if (flashLocked) return;
+                  void onUpdate({ flashSlot: key });
+                }}
                 className={`w-10 h-8 rounded-lg text-xs font-extrabold border transition ${
+                  flashLocked ? 'opacity-50 cursor-not-allowed' : ''
+                } ${
                   settings.flashSlot === key
                     ? 'bg-hextech-gold/25 border-hextech-gold text-hextech-goldLight'
+                    : flashLocked
+                    ? 'bg-obsidian-900 border-obsidian-600 text-slate-500'
                     : 'bg-obsidian-900 border-obsidian-600 text-slate-400 hover:text-white'
                 }`}
               >

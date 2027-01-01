@@ -14,6 +14,7 @@ import {
   AppSnapshot,
   ChampionBuild,
   ImportStatus,
+  isFlashSlotLocked,
   LiveGameGoldState,
   LobbyState,
   RoleKey,
@@ -409,6 +410,7 @@ function rebuildTrayMenu(): void {
         settingsStore.updateSettings({ demoMode: item.checked });
         applyOverlayHotkey();
         if (!item.checked && !canShowInGameOverlay()) {
+          activeBuild = null;
           myMatchBuild = null;
           if (overlayWindow?.isVisible()) overlayWindow.hide();
         }
@@ -438,10 +440,17 @@ function createTray(): void {
   });
 }
 
-async function fetchBuildFor(championId: number, role: RoleKey, forceRefresh = false): Promise<ChampionBuild> {
+async function fetchBuildFor(
+  championId: number,
+  role: RoleKey,
+  forceRefresh = false,
+  setAsActive = true
+): Promise<ChampionBuild> {
   const staticData = await ddragon.load(settingsStore.getSettings().language);
   const build = await metaProvider.getBuild(championId, role, staticData.version, staticData.runeTrees, forceRefresh);
-  activeBuild = build;
+  if (setAsActive) {
+    activeBuild = build;
+  }
   broadcastSnapshot();
   return build;
 }
@@ -493,7 +502,15 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('lf:updateSettings', async (_ev, partial: Partial<AppSettings>) => {
     const prev = settingsStore.getSettings();
-    const updated = settingsStore.updateSettings(partial);
+    const flashLocked = isFlashSlotLocked(
+      lcuClient.getStatus().phase,
+      liveGoldState.isActive || prev.demoMode
+    );
+    const effectivePartial: Partial<AppSettings> = { ...partial };
+    if (flashLocked && effectivePartial.flashSlot !== undefined) {
+      delete effectivePartial.flashSlot;
+    }
+    const updated = settingsStore.updateSettings(effectivePartial);
 
     if (partial.showDesktopApp !== undefined && mainWindow) {
       if (updated.showDesktopApp) {
@@ -537,8 +554,8 @@ function registerIpcHandlers(): void {
     }
 
     if (
-      partial.flashSlot &&
-      partial.flashSlot !== prev.flashSlot &&
+      effectivePartial.flashSlot &&
+      effectivePartial.flashSlot !== prev.flashSlot &&
       lcuClient.getStatus().phase === 'ChampSelect' &&
       activeBuild &&
       updated.autoImportSpells
@@ -564,9 +581,10 @@ function registerIpcHandlers(): void {
     settingsStore.updateSettings({ demoMode: enabled });
     applyOverlayHotkey();
     if (enabled) {
-      const b = await fetchBuildFor(103, 'mid').catch(() => null);
+      const b = await fetchBuildFor(103, 'mid', false, false).catch(() => null);
       if (b) myMatchBuild = b;
     } else if (!canShowInGameOverlay()) {
+      activeBuild = null;
       myMatchBuild = null;
       if (overlayWindow?.isVisible()) {
         overlayWindow.hide();
@@ -605,6 +623,11 @@ function registerIpcHandlers(): void {
   ipcMain.handle('lf:getChampionBuild', (_ev, championId: number, role: RoleKey, forceRefresh?: boolean) =>
     fetchBuildFor(championId, role, forceRefresh)
   );
+
+  ipcMain.handle('lf:clearActiveBuild', () => {
+    activeBuild = null;
+    broadcastSnapshot();
+  });
 
   ipcMain.handle('lf:getMetaTierList', async (_ev, role: RoleKey, forceRefresh?: boolean) => {
     const staticData = await ddragon.load(settingsStore.getSettings().language);
@@ -763,10 +786,12 @@ if (!gotLock) {
           livePoller.start();
         } else {
           livePoller.stop();
-          if (status.phase === 'None' || status.phase === 'Lobby' || status.phase === 'EndOfGame') {
+          if (status.phase === 'None' || status.phase === 'Lobby' || status.phase === 'Matchmaking' || status.phase === 'EndOfGame') {
             manualBlueOrder = null;
             manualRedOrder = null;
             autoLoadedLiveChampKey = '';
+            activeBuild = null;
+            myMatchBuild = null;
           }
         }
         broadcastSnapshot();
@@ -774,6 +799,14 @@ if (!gotLock) {
       onLobbyChange: (lobby) => {
         lobbyState = lobby;
         broadcastSnapshot();
+      },
+      onMyChampionHovered: (championId, role) => {
+        if (championId > 0) {
+          void fetchBuildFor(championId, role, false, true).catch(() => {});
+        } else {
+          activeBuild = null;
+          broadcastSnapshot();
+        }
       },
       onMyChampionSelected: (championId, role) => {
         void runAutoImport(championId, role);
@@ -795,10 +828,10 @@ if (!gotLock) {
     tabTracker.start();
     lcuClient.start();
 
-    // Load Data Dragon & initial Ahri build asynchronously so window shows immediately
+    // Load Data Dragon asynchronously so window shows immediately (no preselected champion in Meta)
     void ddragon
       .load(initialSettings.language)
-      .then(() => fetchBuildFor(103, 'mid'))
+      .then(() => broadcastSnapshot())
       .catch(() => {
         broadcastSnapshot();
       });

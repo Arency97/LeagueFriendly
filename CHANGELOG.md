@@ -12,6 +12,17 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.4] — 2027-01-01
+
+### Poprawiono
+- **Przesunięto i zmniejszono etykiety złota na nakładce `Tab`** — mieszczą się teraz w wolnym pasku nad trinketem po lewej stronie i na lewo od linii podziału, więc nie zasłaniają już trinketu ani czarów przywoływacza przeciwników (`topVh` `30.1 + slot * 7.1`, mniejsza czcionka i węższa pigułka).
+
+### Zmieniono
+- **Ekran `Meta & Buildy` startuje bez domyślnie wybranej postaci** — skupia się na pełnej liście Meta (`max-h-[calc(100vh-215px)]`) i pokazuje build dopiero po kliknięciu postaci lub najechaniu na nią (hoverze) w wyborze bohaterów. Dodano przycisk zamknięcia podglądu buildu (`X`), żeby łatwo wrócić do samej listy Meta.
+- **Zablokowano przełącznik `Flash [D] / [F]` po fazie wyboru bohaterów** (`GameStart` / `InProgress` / `Reconnect` / aktywne Live Client Data API) we wszystkich miejscach (górny pasek, nakładka `Ctrl + Z`, panel buildu, Ustawienia oraz zabezpieczenie w backendzie IPC).
+
+---
+
 ## [1.3.3] — 2027-01-01
 
 ### Poprawiono

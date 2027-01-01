@@ -97,6 +97,7 @@ interface LcuCredentials {
 export interface LcuCallbacks {
   onStatusChange: (status: LcuStatus) => void;
   onLobbyChange: (lobby: LobbyState) => void;
+  onMyChampionHovered?: (championId: number, role: RoleKey) => void;
   onMyChampionSelected: (championId: number, role: RoleKey) => void;
   onAfterGame: (summary: AfterGameSummary) => void;
 }
@@ -118,6 +119,7 @@ export class LcuClientService {
   };
   private currentQueueId = 0;
   private lastChampSelectSignature = '';
+  private lastHoveredSignature = '';
   private lastEogGameId = '';
   private scoutCache: Map<string, Partial<LobbyPlayer>> = new Map();
   private riotApi: RiotApiService;
@@ -178,6 +180,7 @@ export class LcuClientService {
     }
     this.creds = null;
     this.lastChampSelectSignature = '';
+    this.lastHoveredSignature = '';
     this.scoutCache.clear();
     if (this.status.connected) {
       this.status = {
@@ -363,7 +366,12 @@ export class LcuClientService {
       }
       if (phase === 'Lobby') {
         this.lastChampSelectSignature = '';
+        this.lastHoveredSignature = '';
       }
+    }
+
+    if (phase !== 'ChampSelect') {
+      this.lastHoveredSignature = '';
     }
 
     if (phase === 'ChampSelect') {
@@ -1064,6 +1072,17 @@ export class LcuClientService {
     };
 
     this.callbacks.onLobbyChange(lobby);
+
+    if (myChampionId > 0) {
+      const hoverSig = `${myChampionId}:${myRole}`;
+      if (hoverSig !== this.lastHoveredSignature) {
+        this.lastHoveredSignature = hoverSig;
+        this.callbacks.onMyChampionHovered?.(myChampionId, myRole);
+      }
+    } else if (this.lastHoveredSignature !== '') {
+      this.lastHoveredSignature = '';
+      this.callbacks.onMyChampionHovered?.(0, myRole);
+    }
 
     const lockedChamp = Number(myEntry?.championId || 0);
     if (lockedChamp > 0) {

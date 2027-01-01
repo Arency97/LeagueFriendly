@@ -27,7 +27,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
 
   const offsetY = settings.tabOverlayOffsetY || 0;
   const scale = settings.tabOverlayScale || 1;
-  const rowGap = settings.tabOverlayRowGap || 7.0;
+  const rowGap = settings.tabOverlayRowGap || 7.1;
 
   // LoL Tab scoreboard ALWAYS puts ORDER on the left and CHAOS on the right,
   // while coloring YOUR team Sky Blue and ENEMY team Rose Red.
@@ -109,39 +109,39 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
         </div>
       </div>
 
-      {/* 5 High-Contrast Single-Row Lane Gold Badges (Ally lead = Blue, Enemy lead = Red) */}
+      {/* 5 High-Contrast Single-Row Lane Gold Badges (positioned cleanly above left trinket, left of center divider) */}
       {liveGold.lanes.map((lane) => {
         const lLeads = lane.diff > 0;
         const rLeads = lane.diff < 0;
         const allyLeads = (lLeads && leftIsAlly) || (rLeads && !leftIsAlly);
         const enemyLeads = (lLeads && !leftIsAlly) || (rLeads && leftIsAlly);
-        const topVh = 32.8 + lane.slot * rowGap;
+        const topVh = 30.1 + lane.slot * rowGap;
         return (
           <div
             key={lane.slot}
             style={{
               position: 'fixed',
-              left: '50%',
+              left: 'calc(50% - 0.35vh)',
               top: `calc(${topVh}vh + ${offsetY}px)`,
-              transform: `translate(-50%, -50%) scale(${scale})`,
-              transformOrigin: 'center center',
-              minWidth: '6.6vh',
-              padding: '0.32vh 0.7vh',
-              backgroundColor: 'rgba(5, 8, 14, 0.98)',
-              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.98)',
+              transform: `translate(-100%, -50%) scale(${scale})`,
+              transformOrigin: 'right center',
+              minWidth: '4.9vh',
+              padding: '0.18vh 0.45vh',
+              backgroundColor: 'rgba(5, 8, 14, 0.96)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.95)',
               borderColor: allyLeads
                 ? 'rgba(96, 200, 255, 0.95)'
                 : enemyLeads
                 ? 'rgba(255, 107, 129, 0.95)'
                 : 'rgba(148, 163, 184, 0.65)',
-              borderWidth: '1.5px',
+              borderWidth: '1px',
               borderStyle: 'solid',
             }}
             className="rounded-md flex items-center justify-center whitespace-nowrap"
           >
             <span
               style={{
-                fontSize: '1.22vh',
+                fontSize: '0.98vh',
                 color: allyLeads ? '#60C8FF' : enemyLeads ? '#FF6B81' : '#CBD5E1',
                 textShadow: '0 1px 2px #000',
               }}
@@ -160,7 +160,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
           style={{
             position: 'fixed',
             left: '50%',
-            top: `calc(${32.8 + 5 * rowGap + 2.5}vh + ${offsetY}px)`,
+            top: `calc(${30.1 + 5 * rowGap + 2.5}vh + ${offsetY}px)`,
             transform: 'translateX(-50%)',
             fontSize: '1.15vh',
             backgroundColor: 'rgba(6, 9, 15, 0.95)',

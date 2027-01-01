@@ -3,10 +3,12 @@ import {
   CheckCircle2,
   AlertCircle,
   Download,
+  Lock,
   RefreshCw,
   Shield,
   Sparkles,
   ShoppingBag,
+  X,
   Zap,
 } from 'lucide-react';
 import { ChampionBuild, ImportStatus, LiveGameGoldState, RoleKey, StaticGameData } from '../shared/types';
@@ -17,12 +19,14 @@ interface BuildPanelProps {
   build: ChampionBuild | null;
   staticData: StaticGameData | null;
   flashSlot: 'D' | 'F';
+  flashLocked?: boolean;
   importStatus: ImportStatus | null;
   liveGold?: LiveGameGoldState | null;
   language?: AppLang;
   compact?: boolean;
   loading?: boolean;
   onRefresh?: () => void;
+  onClose?: () => void;
   onImport: (type: 'all' | 'runes' | 'spells' | 'items', championId: number, role: RoleKey) => Promise<void>;
 }
 
@@ -55,12 +59,14 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
   build,
   staticData,
   flashSlot,
+  flashLocked = false,
   importStatus,
   liveGold,
   language = 'pl_PL',
   compact = false,
   loading = false,
   onRefresh,
+  onClose,
   onImport,
 }) => {
   const t = getTranslations(language);
@@ -68,8 +74,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
 
   if (!build || !staticData) {
     return (
-      <div className="lf-card rounded-xl p-8 flex items-center justify-center text-slate-400 text-sm">
-        {t.build.loading}
+      <div className="lf-card rounded-xl p-8 flex items-center justify-center text-slate-400 text-sm text-center">
+        {loading || !staticData ? t.build.loading : t.build.emptyPrompt}
       </div>
     );
   }
@@ -208,6 +214,15 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             <Download className="w-3.5 h-3.5" />
             <span>{t.build.importAll}</span>
           </button>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg bg-obsidian-800 border border-obsidian-600 text-slate-400 hover:border-rose-400/50 hover:text-rose-300 transition"
+              title={t.build.closeBuildTooltip}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -349,16 +364,27 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                   {t.build.spellsHeader}
                 </h3>
                 <div
-                  className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
-                  title={t.build.flashTooltip}
+                  className={`flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5 ${
+                    flashLocked ? 'opacity-65' : ''
+                  }`}
+                  title={flashLocked ? t.titleBar.flashLockedTooltip : t.build.flashTooltip}
                 >
+                  {flashLocked && <Lock className="w-2.5 h-2.5 text-slate-500 mx-0.5" />}
                   {(['D', 'F'] as const).map((key) => (
                     <button
                       key={key}
-                      onClick={() => void window.leagueFriendly.updateSettings({ flashSlot: key })}
+                      disabled={flashLocked}
+                      onClick={() => {
+                        if (flashLocked) return;
+                        void window.leagueFriendly.updateSettings({ flashSlot: key });
+                      }}
                       className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold transition ${
+                        flashLocked ? 'opacity-50 cursor-not-allowed' : ''
+                      } ${
                         flashSlot === key
                           ? 'bg-hextech-gold text-obsidian-950'
+                          : flashLocked
+                          ? 'text-slate-500'
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >

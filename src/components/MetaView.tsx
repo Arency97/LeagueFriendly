@@ -9,11 +9,13 @@ interface MetaViewProps {
   staticData: StaticGameData | null;
   activeBuild: ChampionBuild | null;
   flashSlot: 'D' | 'F';
+  flashLocked?: boolean;
   importStatus: ImportStatus | null;
   liveGold?: LiveGameGoldState | null;
   language?: AppLang;
   compact?: boolean;
   onSelectBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<void>;
+  onClearBuild?: () => Promise<void>;
   onImport: (type: 'all' | 'runes' | 'spells' | 'items', championId: number, role: RoleKey) => Promise<void>;
 }
 
@@ -50,11 +52,13 @@ export const MetaView: React.FC<MetaViewProps> = ({
   staticData,
   activeBuild,
   flashSlot,
+  flashLocked = false,
   importStatus,
   liveGold,
   language = 'pl_PL',
   compact = false,
   onSelectBuild,
+  onClearBuild,
   onImport,
 }) => {
   const t = getTranslations(language);
@@ -165,11 +169,13 @@ export const MetaView: React.FC<MetaViewProps> = ({
           build={activeBuild}
           staticData={staticData}
           flashSlot={flashSlot}
+          flashLocked={flashLocked}
           importStatus={importStatus}
           liveGold={liveGold}
           language={language}
           loading={loadingBuild}
           onRefresh={() => void handleSelectChamp(activeBuild.championId, activeBuild.role, true)}
+          onClose={onClearBuild ? () => void onClearBuild() : undefined}
           onImport={onImport}
         />
       )}
@@ -205,7 +211,15 @@ export const MetaView: React.FC<MetaViewProps> = ({
           </button>
         </div>
 
-        <div className={`divide-y divide-obsidian-600/40 overflow-y-auto ${compact ? 'max-h-[420px]' : 'max-h-[380px]'}`}>
+        <div
+          className={`divide-y divide-obsidian-600/40 overflow-y-auto ${
+            compact
+              ? 'max-h-[420px]'
+              : activeBuild
+              ? 'max-h-[380px]'
+              : 'max-h-[calc(100vh-215px)]'
+          }`}
+        >
           {loadingList ? (
             <div className="p-8 text-center text-xs text-slate-400">
               {t.meta.loadingRole(role.toUpperCase())}

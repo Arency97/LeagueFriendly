@@ -18,6 +18,7 @@ export interface Translations {
     waitingLol: string;
     demoTooltip: string;
     flashTooltip: string;
+    flashLockedTooltip: string;
     overlayOpenTooltip: (hotkey: string) => string;
     overlayDisabledTooltip: string;
     minimize: string;
@@ -71,6 +72,8 @@ export interface Translations {
   };
   build: {
     loading: string;
+    emptyPrompt: string;
+    closeBuildTooltip: string;
     winRate: string;
     pick: string;
     ban: string;
@@ -156,6 +159,7 @@ export interface Translations {
     autoItemsDesc: string;
     flashPosLabel: string;
     flashPosDesc: string;
+    flashLockedNote: string;
     apiCardTitle: string;
     apiKeyLabel: string;
     testKeyBtn: string;
@@ -191,6 +195,7 @@ const PL: Translations = {
     waitingLol: 'Oczekiwanie na klienta LoL',
     demoTooltip: 'Przełącz tryb podglądu z przykładowymi danymi (bez uruchamiania LoL-a)',
     flashTooltip: 'Szybkie przełączenie klawisza Błysku (Flash D / F)',
+    flashLockedTooltip: 'Pozycja Błysku (D/F) jest zablokowana po fazie wyboru bohaterów (w trakcie meczu)',
     overlayOpenTooltip: (hk) => `Otwórz/ukryj nakładkę w grze (${hk})`,
     overlayDisabledTooltip: 'Nakładka dostępna tylko podczas aktywnej gry LoL (lub w Trybie Demo)',
     minimize: 'Minimalizuj',
@@ -202,6 +207,7 @@ const PL: Translations = {
       Matchmaking: 'W kolejce',
       ReadyCheck: 'Znaleziono mecz',
       ChampSelect: 'Wybór bohaterów',
+      GameStart: 'Ładowanie gry',
       InProgress: 'W trakcie gry',
       WaitingForStats: 'Podsumowanie',
       PreEndOfGame: 'Koniec gry',
@@ -257,6 +263,8 @@ const PL: Translations = {
   },
   build: {
     loading: 'Ładowanie buildu z u.gg i zasobów Data Dragon...',
+    emptyPrompt: 'Wybierz postać z listy Meta lub najedź na nią w wyborze bohaterów, aby zobaczyć build i runy.',
+    closeBuildTooltip: 'Zamknij podgląd buildu i wróć do pełnej listy Meta',
     winRate: 'Win Rate',
     pick: 'Pick',
     ban: 'Ban',
@@ -352,6 +360,7 @@ const PL: Translations = {
     autoItemsDesc: 'Dodaje w sklepie zakładkę "LeagueFriendly: [nazwa postaci]" (startowe, core, sytuacyjne).',
     flashPosLabel: 'Pozycja Błysku (Flash)',
     flashPosDesc: 'Gdzie automatycznie umieszczać Flash',
+    flashLockedNote: 'Zablokowane podczas trwającego meczu (po fazie wyboru bohaterów).',
     apiCardTitle: 'Riot API, Język i Zgodność z zasadami',
     apiKeyLabel: 'Klucz Riot Developer API (opcjonalny)',
     testKeyBtn: 'Testuj klucz',
@@ -388,6 +397,7 @@ const EN: Translations = {
     waitingLol: 'Waiting for LoL Client',
     demoTooltip: 'Toggle preview mode with sample data (no LoL required)',
     flashTooltip: 'Quickly switch Flash key (D / F)',
+    flashLockedTooltip: 'Flash key (D/F) is locked after Champion Select (during a match)',
     overlayOpenTooltip: (hk) => `Show/hide in-game overlay (${hk})`,
     overlayDisabledTooltip: 'Overlay is available only during an active LoL match (or Demo Mode)',
     minimize: 'Minimize',
@@ -399,6 +409,7 @@ const EN: Translations = {
       Matchmaking: 'In Queue',
       ReadyCheck: 'Match Found',
       ChampSelect: 'Champion Select',
+      GameStart: 'Game Loading',
       InProgress: 'In Game',
       WaitingForStats: 'Post-Game Stats',
       PreEndOfGame: 'End of Game',
@@ -454,6 +465,8 @@ const EN: Translations = {
   },
   build: {
     loading: 'Loading build from u.gg and Data Dragon...',
+    emptyPrompt: 'Select a champion from the Meta list or hover one in Champion Select to view its build & runes.',
+    closeBuildTooltip: 'Close build preview and focus on the Meta list',
     winRate: 'Win Rate',
     pick: 'Pick',
     ban: 'Ban',
@@ -549,6 +562,7 @@ const EN: Translations = {
     autoItemsDesc: 'Adds a "LeagueFriendly: [Champion]" tab in the shop (starting, core, situational).',
     flashPosLabel: 'Flash key slot',
     flashPosDesc: 'Where Flash should be placed automatically',
+    flashLockedNote: 'Locked during an active match (after Champion Select).',
     apiCardTitle: 'Riot API, Language & Compliance',
     apiKeyLabel: 'Riot Developer API Key (optional)',
     testKeyBtn: 'Test Key',
