@@ -12,6 +12,13 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.1] — 2027-01-01
+
+### Poprawiono
+- **Pełne etykiety ról zamiast uciętego `TO`** na ikonkach zastępczych w Champ Select (zanim gracz wybierze postać) — teraz `IconImg` mieści do 4 znaków, a skróty w całej aplikacji są ujednolicone do **`TOP` / `JNG` / `MID` / `ADC` / `SUPP`** (oraz `ARAM`).
+
+---
+
 ## [1.3.0] — 2027-01-01
 
 ### Dodano

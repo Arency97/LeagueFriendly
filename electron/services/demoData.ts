@@ -387,7 +387,7 @@ export function buildDemoLiveGold(ddragon: DataDragonService): LiveGameGoldState
       r: mkPlayer('NordicDarius', 'Darius', 122, 'CHAOS', 'TOP', 'top', 10, 1, 3, 1, 112, [3078, 3009, 1055]),
     },
     {
-      label: 'JGL',
+      label: 'JNG',
       b: mkPlayer('SzefLasu', 'Lee Sin', 64, 'ORDER', 'JUNGLE', 'jungle', 10, 4, 2, 5, 102, [6610, 3111, 3044, 1102]),
       r: mkPlayer('ViegoEnjoyer', 'Viego', 234, 'CHAOS', 'JUNGLE', 'jungle', 10, 3, 2, 2, 118, [3153, 3006, 3052, 1102]),
     },
@@ -402,7 +402,7 @@ export function buildDemoLiveGold(ddragon: DataDragonService): LiveGameGoldState
       r: mkPlayer('KaisaCarry', "Kai'Sa", 145, 'CHAOS', 'BOTTOM', 'adc', 10, 4, 1, 3, 138, [3095, 3006, 3124, 1055]),
     },
     {
-      label: 'SUP',
+      label: 'SUPP',
       b: mkPlayer('TarczaWsp', 'Thresh', 412, 'ORDER', 'UTILITY', 'support', 8, 0, 2, 8, 22, [3877, 3117, 3190]),
       r: mkPlayer('LuluDream', 'Lulu', 117, 'CHAOS', 'UTILITY', 'support', 8, 0, 2, 6, 16, [3870, 3158, 2065]),
     },

@@ -20,12 +20,15 @@ export const IconImg: React.FC<IconImgProps> = ({
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
+    const label = (fallbackText || alt || '?').slice(0, 4).toUpperCase();
     return (
       <div
         title={title || alt}
-        className={`${className} ${rounded} bg-obsidian-700 border border-obsidian-500/60 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0`}
+        className={`${className} ${rounded} bg-obsidian-700 border border-obsidian-500/60 flex items-center justify-center ${
+          label.length >= 4 ? 'text-[9px]' : 'text-[10px]'
+        } font-bold text-slate-300 shrink-0 tracking-tight`}
       >
-        {(fallbackText || alt || '?').slice(0, 2).toUpperCase()}
+        {label}
       </div>
     );
   }

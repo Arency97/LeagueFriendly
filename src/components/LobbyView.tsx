@@ -46,10 +46,10 @@ const TAG_TONE: Record<string, string> = {
 
 const ROLE_SHORT: Record<string, string> = {
   top: 'TOP',
-  jungle: 'JGL',
+  jungle: 'JNG',
   mid: 'MID',
   adc: 'ADC',
-  support: 'SUP',
+  support: 'SUPP',
   aram: 'ARAM',
 };
 
@@ -165,7 +165,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               alt={champ?.name || 'Postać'}
               className={compact ? 'w-9 h-9' : 'w-11 h-11'}
               rounded="rounded-lg border border-obsidian-500"
-              fallbackText={p.assignedPosition || '?'}
+              fallbackText={p.assignedPosition ? ROLE_SHORT[p.assignedPosition] || p.assignedPosition : '?'}
             />
             {p.assignedPosition && (
               <span className="absolute -bottom-1 -left-1 px-1 rounded bg-obsidian-950 border border-obsidian-500 text-[8px] font-bold text-slate-300">

@@ -6,10 +6,10 @@ const localHttpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 const POSITION_TO_ROLE: Record<string, { role: RoleKey; label: string; order: number }> = {
   TOP: { role: 'top', label: 'TOP', order: 0 },
-  JUNGLE: { role: 'jungle', label: 'JGL', order: 1 },
+  JUNGLE: { role: 'jungle', label: 'JNG', order: 1 },
   MIDDLE: { role: 'mid', label: 'MID', order: 2 },
   BOTTOM: { role: 'adc', label: 'ADC', order: 3 },
-  UTILITY: { role: 'support', label: 'SUP', order: 4 },
+  UTILITY: { role: 'support', label: 'SUPP', order: 4 },
 };
 
 export function emptyLiveGoldState(): LiveGameGoldState {

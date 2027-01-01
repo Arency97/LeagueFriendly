@@ -20,10 +20,10 @@ const SKILL_COLORS: Record<string, string> = {
 
 const ROLE_SHORT: Record<RoleKey, string> = {
   top: 'TOP',
-  jungle: 'JGL',
+  jungle: 'JNG',
   mid: 'MID',
   adc: 'ADC',
-  support: 'SUP',
+  support: 'SUPP',
   aram: 'ARAM',
 };
 
