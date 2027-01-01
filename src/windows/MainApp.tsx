@@ -30,6 +30,12 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
   const lang = snapshot.settings.language;
   const t = getTranslations(lang);
   const flashLocked = isFlashSlotLocked(snapshot.lcu.phase, snapshot.liveGold.isActive);
+  const myAssignedRole: RoleKey | undefined =
+    snapshot.liveGold.isActive && snapshot.liveGold.activePlayerRole
+      ? snapshot.liveGold.activePlayerRole
+      : snapshot.lobby.allies.length > 0
+      ? snapshot.lobby.myRole
+      : undefined;
 
   const handleImport = async (
     type: 'all' | 'runes' | 'spells' | 'items',
@@ -119,6 +125,7 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
                 importStatus={snapshot.importStatus}
                 liveGold={snapshot.liveGold}
                 language={lang}
+                preferredRole={myAssignedRole}
                 onSelectBuild={async (id, r, force) => {
                   await window.leagueFriendly.getChampionBuild(id, r, force);
                 }}

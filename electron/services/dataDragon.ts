@@ -87,7 +87,12 @@ export class DataDragonService {
   }
 
   async load(language: 'pl_PL' | 'en_US' = 'pl_PL', forceRefresh = false): Promise<StaticGameData> {
-    if (!forceRefresh && this.cached && this.cached.language === language) {
+    if (
+      !forceRefresh &&
+      this.cached &&
+      this.cached.language === language &&
+      Boolean(this.cached.champions[103]?.moveSpeed)
+    ) {
       return this.cached;
     }
 
@@ -101,7 +106,13 @@ export class DataDragonService {
       if (this.cached) return this.cached;
     }
 
-    if (!forceRefresh && this.cached && this.cached.version === version && this.cached.language === language) {
+    if (
+      !forceRefresh &&
+      this.cached &&
+      this.cached.version === version &&
+      this.cached.language === language &&
+      Boolean(this.cached.champions[103]?.moveSpeed)
+    ) {
       return this.cached;
     }
 
@@ -123,6 +134,7 @@ export class DataDragonService {
         title: entry.title,
         iconUrl: `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${entry.image.full}`,
         tags: Array.isArray(entry.tags) ? entry.tags : [],
+        moveSpeed: Number(entry.stats?.movespeed ?? 330),
       };
     }
 
@@ -137,6 +149,8 @@ export class DataDragonService {
         goldSell: Number(entry.gold?.sell ?? 0),
         iconUrl: `https://ddragon.leagueoflegends.com/cdn/${version}/img/item/${id}.png`,
         purchasable: Boolean(entry.gold?.purchasable ?? true),
+        flatMoveSpeed: Number(entry.stats?.FlatMovementSpeedMod ?? 0),
+        percentMoveSpeed: Number(entry.stats?.PercentMovementSpeedMod ?? 0),
       };
     }
 
@@ -208,6 +222,18 @@ export class DataDragonService {
 
   getItemGoldTotal(itemId: number): number {
     return this.cached?.items[itemId]?.goldTotal ?? 0;
+  }
+
+  getChampionBaseMoveSpeed(championId: number): number {
+    return this.cached?.champions[championId]?.moveSpeed ?? 330;
+  }
+
+  getItemFlatMoveSpeed(itemId: number): number {
+    return this.cached?.items[itemId]?.flatMoveSpeed ?? 0;
+  }
+
+  getItemPercentMoveSpeed(itemId: number): number {
+    return this.cached?.items[itemId]?.percentMoveSpeed ?? 0;
   }
 }
 

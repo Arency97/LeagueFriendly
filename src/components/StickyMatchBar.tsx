@@ -27,6 +27,8 @@ const ROLE_SHORT: Record<RoleKey, string> = {
   aram: 'ARAM',
 };
 
+const TIER2_BOOT_IDS = new Set<number>([3006, 3008, 3009, 3010, 3020, 3047, 3111, 3117, 3158]);
+
 const TIER3_BOOT_TO_BASE: Record<number, number> = {
   3170: 3009, // Swiftmarch -> Boots of Swiftness
   3171: 3158, // Crimson Lucidity -> Ionian Boots of Lucidity
@@ -105,6 +107,13 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
           const baseBoot = TIER3_BOOT_TO_BASE[it.id];
           if (baseBoot) ownedIds.add(baseBoot);
         }
+      }
+    }
+  }
+  if (snapshot.liveGold.activePlayerHasHiddenQuestTier2Boots) {
+    for (const itemId of finalItems) {
+      if (TIER2_BOOT_IDS.has(itemId)) {
+        ownedIds.add(itemId);
       }
     }
   }

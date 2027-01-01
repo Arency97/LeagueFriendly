@@ -33,12 +33,18 @@ export function emptyLiveGoldState(): LiveGameGoldState {
     activePlayerLevel: 0,
     activePlayerAbilities: { Q: 0, W: 0, E: 0, R: 0 },
     activePlayerSpentSkillPoints: 0,
+    activePlayerHasHiddenQuestTier2Boots: false,
     source: 'none',
   };
 }
 
 const BOOT_ITEM_IDS = new Set<number>([
-  1001, 3006, 3008, 3009, 3010, 3020, 3047, 3111, 3117, 3158,
+  1001, 2422, 3006, 3008, 3009, 3010, 3020, 3047, 3111, 3117, 3158,
+  3170, 3171, 3172, 3173, 3174, 3175, 3176,
+]);
+
+export const TIER2_OR_3_BOOT_IDS = new Set<number>([
+  3006, 3008, 3009, 3010, 3020, 3047, 3111, 3117, 3158,
   3170, 3171, 3172, 3173, 3174, 3175, 3176,
 ]);
 
@@ -53,20 +59,34 @@ export interface RememberedBootEntry {
  * In Season 16, completing the Bot Lane (ADC) Role Quest moves boots into a
  * dedicated 7th role-bound slot (slot 8) that Riot's Live Client Data API
  * (port 2999) omits from `allPlayers[].items`. We remember confirmed ADC boots
- * so both StickyMatchBar ownership checkmarks and Tab item-gold totals stay accurate.
+ * AND also detect Tier-2 boots purchased/upgraded directly inside the hidden
+ * slot via `activePlayer.championStats.moveSpeed`.
  */
 export class AdcQuestBootMemory {
   private entries = new Map<string, RememberedBootEntry>();
   private lastGameTime = -1;
+  private hiddenTier2StartAt = -1;
+  private hiddenTier2Confirmed = false;
+  private recommendedBootId = 3006;
 
   reset(): void {
     this.entries.clear();
     this.lastGameTime = -1;
+    this.hiddenTier2StartAt = -1;
+    this.hiddenTier2Confirmed = false;
+  }
+
+  setRecommendedBootId(bootId: number): void {
+    if (TIER2_OR_3_BOOT_IDS.has(bootId)) {
+      this.recommendedBootId = bootId;
+    }
   }
 
   syncGameTime(gameTime: number): void {
     if (this.lastGameTime > 0 && gameTime < this.lastGameTime - 10) {
       this.entries.clear();
+      this.hiddenTier2StartAt = -1;
+      this.hiddenTier2Confirmed = false;
     }
     this.lastGameTime = gameTime;
   }
@@ -113,6 +133,60 @@ export class AdcQuestBootMemory {
     }
     return null;
   }
+
+  evaluateLocalAdcHiddenTier2Boots(
+    isLocalAdc: boolean,
+    championId: number,
+    items: LiveGoldPlayerItem[],
+    liveMoveSpeed: number,
+    gameTime: number,
+    ddragon: DataDragonService
+  ): { confirmed: boolean; inferredBoot: LiveGoldPlayerItem | null } {
+    if (!isLocalAdc) {
+      return { confirmed: false, inferredBoot: null };
+    }
+    if (items.some((it) => TIER2_OR_3_BOOT_IDS.has(it.id))) {
+      this.hiddenTier2StartAt = -1;
+      this.hiddenTier2Confirmed = false;
+      return { confirmed: false, inferredBoot: null };
+    }
+    if (gameTime < 420 || liveMoveSpeed <= 0) {
+      return { confirmed: false, inferredBoot: null };
+    }
+
+    const baseMs = ddragon.getChampionBaseMoveSpeed(championId);
+    const nonBootItems = items.filter((it) => !BOOT_ITEM_IDS.has(it.id));
+    const visibleFlatMs = nonBootItems.reduce((s, it) => s + ddragon.getItemFlatMoveSpeed(it.id), 0);
+    const visiblePctMs = nonBootItems.reduce((s, it) => s + ddragon.getItemPercentMoveSpeed(it.id), 0);
+    const expectedWithoutBoots = (baseMs + visibleFlatMs) * (1 + visiblePctMs);
+
+    // Miss Fortune W (Strut) grants up to +95 OOC MS, so require +105 for MF (champ 21) vs +40 for other ADCs.
+    const isMf = championId === 21;
+    const highThreshold = isMf ? 105 : 40;
+    const resetThreshold = isMf ? 95 : 34;
+
+    if (liveMoveSpeed >= expectedWithoutBoots + highThreshold) {
+      if (this.hiddenTier2StartAt < 0) {
+        this.hiddenTier2StartAt = gameTime;
+      }
+      if (gameTime - this.hiddenTier2StartAt >= 10) {
+        this.hiddenTier2Confirmed = true;
+      }
+    } else if (liveMoveSpeed < expectedWithoutBoots + resetThreshold) {
+      this.hiddenTier2StartAt = -1;
+      this.hiddenTier2Confirmed = false;
+    }
+
+    if (this.hiddenTier2Confirmed) {
+      const inferredBoot: LiveGoldPlayerItem = {
+        id: this.recommendedBootId,
+        count: 1,
+        goldTotal: ddragon.getItemGoldTotal(this.recommendedBootId) || 1000,
+      };
+      return { confirmed: true, inferredBoot };
+    }
+    return { confirmed: false, inferredBoot: null };
+  }
 }
 
 export function calculateLiveGoldFromPayload(
@@ -133,10 +207,12 @@ export function calculateLiveGoldFromPayload(
       ''
   ).toLowerCase();
   const activeGameNameOnly = String(payload?.activePlayer?.riotIdGameName || '').toLowerCase();
+  const activeMoveSpeed = Number(payload?.activePlayer?.championStats?.moveSpeed ?? 0);
+  let activePlayerHasHiddenQuestTier2Boots = false;
 
   const mapped: LiveGoldPlayer[] = allPlayers.map((p) => {
     const rawItems: any[] = Array.isArray(p.items) ? p.items : [];
-    const items: LiveGoldPlayerItem[] = rawItems.map((item) => {
+    let items: LiveGoldPlayerItem[] = rawItems.map((item) => {
       const id = Number(item.itemID ?? 0);
       const count = Math.max(1, Number(item.count ?? 1));
       const unitGold = ddragon.getItemGoldTotal(id);
@@ -149,8 +225,12 @@ export function calculateLiveGoldFromPayload(
     const pos = String(p.position || '').toUpperCase();
     const posInfo = POSITION_TO_ROLE[pos];
     const champName = String(p.championName || '');
+    const championId = ddragon.resolveChampionIdByName(champName);
     const riotId = String(p.riotId || p.summonerName || champName);
     const team: 'ORDER' | 'CHAOS' = p.team === 'CHAOS' ? 'CHAOS' : 'ORDER';
+    const isLocalPlayer =
+      (activeName !== '' && riotId.toLowerCase() === activeName) ||
+      (activeGameNameOnly !== '' && riotId.toLowerCase().split('#')[0] === activeGameNameOnly);
 
     const restoredBoot = bootMemory?.resolveForPlayer(
       `${team}:${riotId.toLowerCase()}`,
@@ -162,13 +242,30 @@ export function calculateLiveGoldFromPayload(
       items.push(restoredBoot);
     }
 
+    const hiddenTier2 = bootMemory?.evaluateLocalAdcHiddenTier2Boots(
+      isLocalPlayer && pos === 'BOTTOM',
+      championId,
+      items,
+      activeMoveSpeed,
+      gameTime,
+      ddragon
+    );
+    if (hiddenTier2?.confirmed) {
+      activePlayerHasHiddenQuestTier2Boots = true;
+      if (hiddenTier2.inferredBoot && !items.some((it) => TIER2_OR_3_BOOT_IDS.has(it.id))) {
+        // Avoid double-counting remembered Tier-1 boots (1001 / 2422) alongside inferred Tier-2 boots
+        items = items.filter((it) => it.id !== 1001 && it.id !== 2422);
+        items.push(hiddenTier2.inferredBoot);
+      }
+    }
+
     const itemGold = items.reduce((sum, it) => sum + it.goldTotal, 0);
 
     return {
       riotId,
       summonerName: String(p.summonerName || riotId),
       championName: champName,
-      championId: ddragon.resolveChampionIdByName(champName),
+      championId,
       team,
       position: pos,
       role: posInfo?.role ?? '',
@@ -180,9 +277,7 @@ export function calculateLiveGoldFromPayload(
       itemGold,
       items,
       isDead: Boolean(p.isDead),
-      isLocalPlayer:
-        (activeName !== '' && riotId.toLowerCase() === activeName) ||
-        (activeGameNameOnly !== '' && riotId.toLowerCase().split('#')[0] === activeGameNameOnly),
+      isLocalPlayer,
     };
   });
 
@@ -249,6 +344,7 @@ export function calculateLiveGoldFromPayload(
     activePlayerLevel,
     activePlayerAbilities: { Q: qLvl, W: wLvl, E: eLvl, R: rLvl },
     activePlayerSpentSkillPoints: spentSkillPoints,
+    activePlayerHasHiddenQuestTier2Boots,
     source: 'liveclient',
   };
 }
@@ -302,6 +398,10 @@ export class LiveClientApiPoller {
   constructor(ddragon: DataDragonService, onUpdate: (state: LiveGameGoldState) => void) {
     this.ddragon = ddragon;
     this.onUpdate = onUpdate;
+  }
+
+  setRecommendedBootId(bootId: number): void {
+    this.bootMemory.setRecommendedBootId(bootId);
   }
 
   start(): void {

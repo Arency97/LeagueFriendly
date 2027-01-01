@@ -25,7 +25,16 @@ import { DataDragonService } from './services/dataDragon';
 import { UGGMetaProvider } from './services/metaProvider';
 import { RiotApiService } from './services/riotApi';
 import { emptyLobbyState, LcuClientService } from './services/lcuClient';
-import { emptyLiveGoldState, LiveClientApiPoller } from './services/liveClientApi';
+import { emptyLiveGoldState, LiveClientApiPoller, TIER2_OR_3_BOOT_IDS } from './services/liveClientApi';
+
+function extractRecommendedBootId(build: ChampionBuild | null): number {
+  if (!build) return 0;
+  const candidates = [
+    ...build.coreItems,
+    ...(build.fourthItemOptions || []).map((o) => o.id),
+  ];
+  return candidates.find((id) => TIER2_OR_3_BOOT_IDS.has(id)) ?? 0;
+}
 import { TabTracker } from './services/tabTracker';
 import { getTranslations } from '../src/shared/i18n';
 
@@ -686,6 +695,8 @@ if (!gotLock) {
             void fetchBuildFor(state.activePlayerChampionId, role)
               .then((b) => {
                 myMatchBuild = b;
+                const bootId = extractRecommendedBootId(b);
+                if (bootId > 0) livePoller.setRecommendedBootId(bootId);
                 broadcastSnapshot();
               })
               .catch(() => {});

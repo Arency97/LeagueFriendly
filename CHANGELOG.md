@@ -12,6 +12,20 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.7] — 2027-01-01
+
+### Dodano
+- **Automatyczny wybór Twojej roli w zakładce `Meta & Buildy`** — gdy wchodzisz do wyboru bohaterów lub meczu jako ADC / Mid / Top / Jungle / Support / ARAM, lista automatycznie przełącza się na Twoją rolę (nadal możesz ręcznie kliknąć dowolną inną).
+- **Wykrywanie ukrytych butów ADC (7. slot Role Quest) przez live `moveSpeed`** — obejmuje także `Lekko Magiczne Obuwie (2422)`, buty ulepszone bezpośrednio wewnątrz ukrytego slotu oraz kupione dopiero po ukończeniu questa (Live Client Data API nadal zwraca `activePlayer.championStats.moveSpeed`).
+
+### Poprawiono
+- **Usunięto dopisek `NA` przy rangach `MASTER`, `GRANDMASTER` i `CHALLENGER`** — w `LobbyView`, `lcuClient.ts` oraz `riotApi.ts` pokazywana jest teraz wyłącznie czysta nazwa rangi.
+
+### Zmieniono
+- **Wyczyszczono karty graczy w `Lobby & Mecz`** — usunięto tag `#numer` obok nicku oraz błędną linię statystyk (`WR / KDA / CS/m / Wiz/m`). Zostały przejrzyste: nick, postać, czary, ranga, poziom konta i tagi stylu gry.
+
+---
+
 ## [1.3.6] — 2027-01-01
 
 ### Poprawiono

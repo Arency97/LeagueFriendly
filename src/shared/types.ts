@@ -58,6 +58,7 @@ export interface ChampionStatic {
   title: string;
   iconUrl: string;
   tags: string[];
+  moveSpeed?: number;
 }
 
 export interface ItemStatic {
@@ -68,6 +69,8 @@ export interface ItemStatic {
   goldSell: number;
   iconUrl: string;
   purchasable: boolean;
+  flatMoveSpeed?: number;
+  percentMoveSpeed?: number;
 }
 
 export interface SpellStatic {
@@ -262,6 +265,7 @@ export interface LiveGameGoldState {
   activePlayerLevel: number;
   activePlayerAbilities: { Q: number; W: number; E: number; R: number };
   activePlayerSpentSkillPoints: number;
+  activePlayerHasHiddenQuestTier2Boots?: boolean;
   source: 'liveclient' | 'none';
 }
 

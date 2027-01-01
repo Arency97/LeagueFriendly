@@ -74,6 +74,12 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
   const curW = snapshot.settings.overlayWidth || 1080;
   const curH = snapshot.settings.overlayHeight || 820;
   const flashLocked = isFlashSlotLocked(snapshot.lcu.phase, snapshot.liveGold.isActive);
+  const myAssignedRole: RoleKey | undefined =
+    snapshot.liveGold.isActive && snapshot.liveGold.activePlayerRole
+      ? snapshot.liveGold.activePlayerRole
+      : snapshot.lobby.allies.length > 0
+      ? snapshot.lobby.myRole
+      : undefined;
 
   const handleImport = async (
     type: 'all' | 'runes' | 'spells' | 'items',
@@ -216,6 +222,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               liveGold={snapshot.liveGold}
               language={lang}
               compact
+              preferredRole={myAssignedRole}
               onSelectBuild={async (id, r, force) => {
                 await window.leagueFriendly.getChampionBuild(id, r, force);
                 setTab('build');

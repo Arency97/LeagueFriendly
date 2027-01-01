@@ -145,7 +145,48 @@ async function main() {
   const afterUndo = calculateLiveGoldFromPayload(makeAdcPayload(245, []), ddragon, undoMem);
   const adcUndo = afterUndo.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
   assert(!adcUndo.items.some((it) => it.id === 1001), 'undone unconfirmed boots must not be restored');
-  console.log('   OK: ADC quest boots restored cleanly, no double-count, shop undo respected');
+
+  // Test hidden Tier-2 boot detection via activePlayer.championStats.moveSpeed (e.g. Ezreal with Ionian Boots 3158)
+  const msMem = new AdcQuestBootMemory();
+  msMem.setRecommendedBootId(3158);
+  const makeEzrealPayload = (gameTime, liveMoveSpeed, itemIds) => ({
+    gameData: { gameTime, gameMode: 'CLASSIC' },
+    activePlayer: {
+      riotId: 'EzMain#LEC',
+      championStats: { moveSpeed: liveMoveSpeed },
+    },
+    allPlayers: [
+      {
+        riotId: 'EzMain#LEC',
+        summonerName: 'EzMain',
+        championName: 'Ezreal',
+        team: 'ORDER',
+        position: 'BOTTOM',
+        level: 12,
+        isDead: false,
+        scores: { kills: 3, deaths: 1, assists: 2, creepScore: 160 },
+        items: itemIds.map((itemID) => ({ itemID, count: 1 })),
+      },
+    ],
+  });
+  const msFirst = calculateLiveGoldFromPayload(makeEzrealPayload(900, 370, [3078, 3042]), ddragon, msMem);
+  assert(!msFirst.activePlayerHasHiddenQuestTier2Boots, 'hidden Tier-2 boots should not confirm before 10s');
+  const msConfirmed = calculateLiveGoldFromPayload(makeEzrealPayload(912, 370, [3078, 3042]), ddragon, msMem);
+  const ezPlayer = msConfirmed.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
+  assert(msConfirmed.activePlayerHasHiddenQuestTier2Boots, 'hidden Tier-2 boots should confirm after >=10s at +45 MS');
+  assert(ezPlayer.items.some((it) => it.id === 3158), 'recommended Ionian Boots 3158 should be restored');
+  assert.strictEqual(
+    ezPlayer.itemGold,
+    ddragon.getItemGoldTotal(3078) + ddragon.getItemGoldTotal(3042) + ddragon.getItemGoldTotal(3158),
+    'Ezreal itemGold should include restored Ionian Boots 3158'
+  );
+  const noBootMem = new AdcQuestBootMemory();
+  noBootMem.setRecommendedBootId(3158);
+  calculateLiveGoldFromPayload(makeEzrealPayload(900, 325, [3078]), ddragon, noBootMem);
+  const noBootCheck = calculateLiveGoldFromPayload(makeEzrealPayload(920, 325, [3078]), ddragon, noBootMem);
+  assert(!noBootCheck.activePlayerHasHiddenQuestTier2Boots, 'base MS without boots must not trigger false positive');
+
+  console.log('   OK: ADC quest boots restored cleanly (memory + moveSpeed), no double-count, shop undo & no-boots respected');
 
   console.log('7) Testing extractEogPlayerItems (After-Game items)...');
   const modernItems = extractEogPlayerItems({

@@ -817,8 +817,13 @@ export class LcuClientService {
           ranked?.queueMap?.RANKED_SOLO_5x5 ||
           ranked?.queues?.find((q: any) => q.queueType === 'RANKED_SOLO_5x5');
         if (solo && solo.tier && solo.tier !== 'NA' && solo.tier !== 'NONE') {
-          result.tier = String(solo.tier);
-          result.division = String(solo.division || '');
+          const rawTier = String(solo.tier).toUpperCase();
+          const rawDiv = String(solo.division || '').toUpperCase();
+          result.tier = rawTier;
+          result.division =
+            rawTier === 'MASTER' || rawTier === 'GRANDMASTER' || rawTier === 'CHALLENGER' || rawDiv === 'NA' || rawDiv === 'NONE'
+              ? ''
+              : rawDiv;
           result.lp = Number(solo.leaguePoints ?? 0);
           result.wins = Number(solo.wins ?? 0);
           result.losses = Number(solo.losses ?? 0);

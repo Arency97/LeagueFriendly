@@ -329,8 +329,13 @@ export class RiotApiService {
       rankedList.find((e) => e.queueType === 'RANKED_FLEX_SR');
 
     if (solo && solo.tier) {
-      result.tier = solo.tier;
-      result.division = solo.rank || '';
+      const rawTier = String(solo.tier).toUpperCase();
+      const rawDiv = String(solo.rank || '').toUpperCase();
+      result.tier = rawTier;
+      result.division =
+        rawTier === 'MASTER' || rawTier === 'GRANDMASTER' || rawTier === 'CHALLENGER' || rawDiv === 'NA' || rawDiv === 'NONE'
+          ? ''
+          : rawDiv;
       result.lp = Number(solo.leaguePoints ?? 0);
       result.wins = Number(solo.wins ?? 0);
       result.losses = Number(solo.losses ?? 0);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, Search, ArrowUpDown } from 'lucide-react';
 import { ChampionBuild, ImportStatus, LiveGameGoldState, MetaTierEntry, RoleKey, StaticGameData } from '../shared/types';
 import { AppLang, getTranslations } from '../shared/i18n';
@@ -14,6 +14,7 @@ interface MetaViewProps {
   liveGold?: LiveGameGoldState | null;
   language?: AppLang;
   compact?: boolean;
+  preferredRole?: RoleKey;
   onSelectBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<void>;
   onClearBuild?: () => Promise<void>;
   onImport: (type: 'all' | 'runes' | 'spells' | 'items', championId: number, role: RoleKey) => Promise<void>;
@@ -57,12 +58,21 @@ export const MetaView: React.FC<MetaViewProps> = ({
   liveGold,
   language = 'pl_PL',
   compact = false,
+  preferredRole,
   onSelectBuild,
   onClearBuild,
   onImport,
 }) => {
   const t = getTranslations(language);
-  const [role, setRole] = useState<RoleKey>('mid');
+  const [role, setRole] = useState<RoleKey>(preferredRole || 'mid');
+  const lastAutoRole = useRef<RoleKey | undefined>(preferredRole);
+
+  useEffect(() => {
+    if (preferredRole && preferredRole !== lastAutoRole.current) {
+      lastAutoRole.current = preferredRole;
+      setRole(preferredRole);
+    }
+  }, [preferredRole]);
   const [entries, setEntries] = useState<MetaTierEntry[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [loadingBuild, setLoadingBuild] = useState(false);

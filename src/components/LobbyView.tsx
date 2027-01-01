@@ -53,6 +53,23 @@ const ROLE_SHORT: Record<string, string> = {
   aram: 'ARAM',
 };
 
+const APEX_TIERS = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER']);
+
+function formatRankTier(tier: string, division: string, unrankedLabel: string): string {
+  const upper = String(tier || '').toUpperCase();
+  if (!upper || upper === 'UNRANKED' || upper === 'NONE' || upper === 'NA') {
+    return unrankedLabel;
+  }
+  if (APEX_TIERS.has(upper)) {
+    return upper;
+  }
+  const div = String(division || '').trim().toUpperCase();
+  if (!div || div === 'NA' || div === 'NONE') {
+    return upper;
+  }
+  return `${upper} ${div}`;
+}
+
 function fmtGold(v: number): string {
   return `${v.toLocaleString('pl-PL')}g`;
 }
@@ -186,38 +203,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <span className="text-xs font-bold text-slate-100 truncate">
                     {p.displayName}
                   </span>
-                  {p.tagLine && !p.isHiddenRanked && (
-                    <span className="text-[10px] text-slate-500 shrink-0">#{p.tagLine}</span>
-                  )}
                 </div>
-                {!p.isHiddenRanked && (
-                  <div className="flex items-center gap-2.5 mt-0.5 text-[10px] tabular-nums text-slate-400">
-                    {p.winRate > 0 && (
-                      <span
-                        className={
-                          p.winRate >= 52
-                            ? 'text-emerald-300 font-semibold'
-                            : p.winRate <= 47
-                            ? 'text-rose-300 font-semibold'
-                            : 'text-slate-300'
-                        }
-                      >
-                        WR {p.winRate.toFixed(1)}%
-                      </span>
-                    )}
-                    {p.recentGamesCount > 0 && (
-                      <span>
-                        KDA {p.avgKills.toFixed(1)}/{p.avgDeaths.toFixed(1)}/{p.avgAssists.toFixed(1)}
-                      </span>
-                    )}
-                    {p.avgCsPerMin > 0 && <span>{p.avgCsPerMin.toFixed(1)} CS/m</span>}
-                    {p.avgVisionPerMin > 0 && (
-                      <span>
-                        {p.avgVisionPerMin.toFixed(1)} {t.lobby.visionShort}
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
 
               {/* Rank badge + Account level right underneath */}
@@ -228,7 +214,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   </span>
                 ) : (
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${tierClass}`}>
-                    {p.tier === 'UNRANKED' ? t.lobby.unranked : `${p.tier} ${p.division}`}
+                    {formatRankTier(p.tier, p.division, t.lobby.unranked)}
                   </span>
                 )}
                 {!p.isHiddenRanked && p.summonerLevel > 0 && (
