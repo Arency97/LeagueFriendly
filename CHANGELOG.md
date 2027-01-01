@@ -12,6 +12,15 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.1.1] — 2027-01-01
+
+### Poprawiono
+- **Nakładka `Ctrl + Z` uruchamia się teraz wyłącznie podczas aktywnej gry League of Legends** (lub w **Trybie Demo**) — poza grą działa tylko główne okno aplikacji.
+- **`Ctrl + Z` nie przechwytuje już systemowego skrótu „Cofnij” w Windows / przeglądarce / Discordzie**, gdy nie jesteś w grze (`tabTracker` reaguje sprzętowo tylko na okna `League of Legends (TM) Client` i `LeagueFriendly Overlay`, a `globalShortcut` rejestruje się tylko w Trybie Demo).
+- Po zakończeniu meczu nakładka zamyka się automatycznie, a przycisk `Ctrl+Z` na górnym pasku jest wyszarzony poza grą z czytelną podpowiedzią.
+
+---
+
 ## [1.1.0] — 2027-01-01
 
 ### Dodano

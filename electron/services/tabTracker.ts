@@ -16,6 +16,7 @@ export interface TabTrackEvent {
 export interface HotkeyTrackEvent {
   type: 'hotkey';
   isLol: boolean;
+  isOverlay: boolean;
   rect: WinRect | null;
 }
 
@@ -86,6 +87,7 @@ while ($true) {
   $title = $sb.ToString()
 
   $isLol = $title -like "*League of Legends (TM) Client*"
+  $isOverlay = $title -eq "LeagueFriendly Overlay"
   $tabDown = ([LFWin32]::GetAsyncKeyState(0x09) -band 0x8000) -ne 0
 
   if ($isLol -and $tabDown) {
@@ -109,17 +111,19 @@ while ($true) {
   $hotkeyDown = $modDown -and $keyDown
 
   if ($hotkeyDown -and -not $prevHotkeyDown) {
-    if ($isLol) {
-      $rect = New-Object LFWin32+RECT
-      [void][LFWin32]::GetWindowRect($hwnd, [ref]$rect)
-      $w = [Math]::Max(1, $rect.Right - $rect.Left)
-      $h = [Math]::Max(1, $rect.Bottom - $rect.Top)
-      $hkLine = '{"type":"hotkey","isLol":true,"rect":{"x":' + $rect.Left + ',"y":' + $rect.Top + ',"width":' + $w + ',"height":' + $h + '}}'
-    } else {
-      $hkLine = '{"type":"hotkey","isLol":false,"rect":null}'
+    if ($isLol -or $isOverlay) {
+      if ($isLol) {
+        $rect = New-Object LFWin32+RECT
+        [void][LFWin32]::GetWindowRect($hwnd, [ref]$rect)
+        $w = [Math]::Max(1, $rect.Right - $rect.Left)
+        $h = [Math]::Max(1, $rect.Bottom - $rect.Top)
+        $hkLine = '{"type":"hotkey","isLol":true,"isOverlay":false,"rect":{"x":' + $rect.Left + ',"y":' + $rect.Top + ',"width":' + $w + ',"height":' + $h + '}}'
+      } else {
+        $hkLine = '{"type":"hotkey","isLol":false,"isOverlay":true,"rect":null}'
+      }
+      [Console]::Out.WriteLine($hkLine)
+      [Console]::Out.Flush()
     }
-    [Console]::Out.WriteLine($hkLine)
-    [Console]::Out.Flush()
   }
   $prevHotkeyDown = $hotkeyDown
 

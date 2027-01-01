@@ -24,6 +24,11 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
     'CommandOrControl',
     'Ctrl'
   );
+  const canOpenOverlay = Boolean(
+    snapshot.settings.demoMode ||
+      snapshot.liveGold.isActive ||
+      snapshot.lcu.phase === 'InProgress'
+  );
 
   return (
     <header className="h-11 bg-obsidian-950/95 border-b border-obsidian-600/60 flex items-center justify-between px-3 drag-region shrink-0">
@@ -100,8 +105,17 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
 
         <button
           onClick={() => void window.leagueFriendly.toggleOverlay()}
-          title={`Otwórz/ukryj nakładkę w grze (${hotkeyLabel})`}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-obsidian-800/80 border border-obsidian-600 text-slate-300 hover:border-hextech-cyan/50 hover:text-hextech-cyan transition"
+          disabled={!canOpenOverlay}
+          title={
+            canOpenOverlay
+              ? `Otwórz/ukryj nakładkę w grze (${hotkeyLabel})`
+              : 'Nakładka dostępna tylko podczas aktywnej gry LoL (lub w Trybie Demo)'
+          }
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition ${
+            canOpenOverlay
+              ? 'bg-obsidian-800/80 border-obsidian-600 text-slate-300 hover:border-hextech-cyan/50 hover:text-hextech-cyan'
+              : 'bg-obsidian-900/60 border-obsidian-700 text-slate-500 opacity-55 cursor-not-allowed'
+          }`}
         >
           <Eye className="w-3.5 h-3.5" />
           <span>{hotkeyLabel}</span>

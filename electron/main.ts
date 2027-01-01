@@ -154,6 +154,15 @@ function broadcastSnapshot(): void {
   }, 50);
 }
 
+function canShowInGameOverlay(): boolean {
+  const settings = settingsStore.getSettings();
+  return Boolean(
+    settings.demoMode ||
+      liveGoldState.isActive ||
+      lcuClient.getStatus().phase === 'InProgress'
+  );
+}
+
 function applyOverlayHotkey(): void {
   const settings = settingsStore.getSettings();
   if (registeredHotkey) {
@@ -170,6 +179,10 @@ function applyOverlayHotkey(): void {
     return;
   }
   tabTracker?.setHotkey(settings.overlayHotkey);
+
+  // Only register desktop-wide globalShortcut in Demo Mode so Ctrl+Z never hijacks Undo outside LoL
+  if (!settings.demoMode) return;
+
   try {
     const ok = globalShortcut.register(settings.overlayHotkey, () => {
       toggleOverlayWindow();
@@ -199,6 +212,9 @@ function toggleOverlayWindow(
 
   const target = forceVisible !== undefined ? forceVisible : !overlayWindow.isVisible();
   if (target) {
+    if (!canShowInGameOverlay()) {
+      return;
+    }
     let area = screen.getPrimaryDisplay().workArea;
     if (targetPhysicalRect) {
       const dip = screen.screenToDipRect(overlayWindow, targetPhysicalRect);
@@ -297,6 +313,7 @@ function createWindows(): void {
   });
 
   overlayWindow = new BrowserWindow({
+    title: 'LeagueFriendly Overlay',
     width: settings.overlayWidth || 1080,
     height: settings.overlayHeight || 820,
     minWidth: 760,
@@ -523,8 +540,11 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('lf:toggleDemoMode', async (_ev, enabled: boolean) => {
     settingsStore.updateSettings({ demoMode: enabled });
+    applyOverlayHotkey();
     if (enabled) {
       await fetchBuildFor(103, 'mid').catch(() => {});
+    } else if (!canShowInGameOverlay() && overlayWindow?.isVisible()) {
+      overlayWindow.hide();
     }
     updateTabOverlayWindow();
     broadcastSnapshot();
@@ -674,6 +694,9 @@ if (!gotLock) {
         }
       } else {
         autoLoadedLiveChampKey = '';
+        if (!canShowInGameOverlay() && overlayWindow?.isVisible()) {
+          overlayWindow.hide();
+        }
       }
       updateTabOverlayWindow();
       broadcastSnapshot();
@@ -691,7 +714,11 @@ if (!gotLock) {
       },
       (hk) => {
         if (!settingsStore.getSettings().overlayEnabled) return;
-        toggleOverlayWindow(undefined, hk.isLol ? hk.rect : null);
+        if (overlayWindow?.isVisible()) {
+          toggleOverlayWindow(false);
+        } else if (hk.isLol && canShowInGameOverlay()) {
+          toggleOverlayWindow(true, hk.rect);
+        }
       }
     );
 
