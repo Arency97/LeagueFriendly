@@ -95,8 +95,11 @@ function applyManualLaneOrderToLobby(lobby: LobbyState): LobbyState {
 
 function applyManualLaneOrderToLiveGold(gold: LiveGameGoldState): LiveGameGoldState {
   if (!gold.isActive || (!manualBlueOrder && !manualRedOrder)) return gold;
-  const blues = applyOrder(gold.lanes.map((l) => l.blue), manualBlueOrder);
-  const reds = applyOrder(gold.lanes.map((l) => l.red), manualRedOrder);
+  const isChaos = gold.localPlayerTeam === 'CHAOS';
+  const orderPerm = isChaos ? manualRedOrder : manualBlueOrder;
+  const chaosPerm = isChaos ? manualBlueOrder : manualRedOrder;
+  const blues = applyOrder(gold.lanes.map((l) => l.blue), orderPerm);
+  const reds = applyOrder(gold.lanes.map((l) => l.red), chaosPerm);
   return {
     ...gold,
     lanes: gold.lanes.map((lane, i) => {

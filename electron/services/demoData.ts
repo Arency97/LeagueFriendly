@@ -426,6 +426,7 @@ export function buildDemoLiveGold(ddragon: DataDragonService): LiveGameGoldState
     blueTotalGold,
     redTotalGold,
     totalDiff: blueTotalGold - redTotalGold,
+    localPlayerTeam: 'ORDER',
     lanes,
     activePlayerChampionId: 103,
     activePlayerRole: 'mid',

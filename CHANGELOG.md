@@ -12,6 +12,16 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.3] — 2027-01-01
+
+### Poprawiono
+- **Naprawiono zamienione strony złota i kolory drużyn, gdy grasz po czerwonej stronie mapy (`CHAOS`)**:
+  - W głównym oknie i nakładce `Ctrl + Z` (**Podsumowanie złota z przedmiotów**) lewa strona (niebieska) to teraz zawsze **Twoja drużyna**, a prawa (czerwona) to **Przeciwnicy** — spójnie z kartami 5v5 poniżej.
+  - Na nakładce **`Tab`** pozycje zostają jak w tabeli LoL-a (lewo = `ORDER`, prawo = `CHAOS`), ale kolory strzałek i kwot dopasowują się do tego, która strona jest **Twoją drużyną (niebieski)**, a która **wrogą (czerwony)**.
+  - Ręczne zamiany linii (`⇅` / `↑` / `↓`) mapują się poprawnie na właściwą drużynę także po stronie `CHAOS`.
+
+---
+
 ## [1.3.2] — 2027-01-01
 
 ### Zmieniono

@@ -273,14 +273,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   };
 
   const hasLobby = lobby.allies.length > 0 || lobby.enemies.length > 0;
-  const totalCombined = Math.max(1, liveGold.blueTotalGold + liveGold.redTotalGold);
-  const bluePct = (liveGold.blueTotalGold / totalCombined) * 100;
-  const blueTotalLeads = liveGold.totalDiff > 0;
-  const redTotalLeads = liveGold.totalDiff < 0;
+  const isChaos = liveGold.localPlayerTeam === 'CHAOS';
+  const allyTotalGold = isChaos ? liveGold.redTotalGold : liveGold.blueTotalGold;
+  const enemyTotalGold = isChaos ? liveGold.blueTotalGold : liveGold.redTotalGold;
+  const allyTotalDiff = allyTotalGold - enemyTotalGold;
+  const totalCombined = Math.max(1, allyTotalGold + enemyTotalGold);
+  const allyPct = (allyTotalGold / totalCombined) * 100;
+  const allyTotalLeads = allyTotalDiff > 0;
+  const enemyTotalLeads = allyTotalDiff < 0;
 
   return (
     <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
-      {/* Live Item Gold Summary (NO + / - signs, colored by leading team) */}
+      {/* Live Item Gold Summary (Left = Your Team Blue, Right = Enemies Red) */}
       {liveGold.isActive && (
         <div className={`lf-card-gold rounded-xl ${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -300,37 +304,40 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </div>
 
             <div className="flex items-center gap-3 text-xs font-extrabold tabular-nums">
-              <span className="text-sky-300">{fmtGold(liveGold.blueTotalGold)}</span>
+              <span className="text-sky-300">{fmtGold(allyTotalGold)}</span>
               <span
                 className={`px-2 py-0.5 rounded border ${
-                  blueTotalLeads
+                  allyTotalLeads
                     ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                    : redTotalLeads
+                    : enemyTotalLeads
                     ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
                     : 'bg-obsidian-800 border-obsidian-500 text-slate-200'
                 }`}
               >
-                {blueTotalLeads ? '◀ ' : ''}
-                {fmtAbsGold(liveGold.totalDiff)}
-                {redTotalLeads ? ' ▶' : ''}
+                {allyTotalLeads ? '◀ ' : ''}
+                {fmtAbsGold(allyTotalDiff)}
+                {enemyTotalLeads ? ' ▶' : ''}
               </span>
-              <span className="text-rose-300">{fmtGold(liveGold.redTotalGold)}</span>
+              <span className="text-rose-300">{fmtGold(enemyTotalGold)}</span>
             </div>
           </div>
 
           <div className="h-2 w-full rounded-full bg-rose-500/40 overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-sky-500 to-hextech-cyan transition-all duration-500"
-              style={{ width: `${bluePct}%` }}
+              style={{ width: `${allyPct}%` }}
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
             {liveGold.lanes.map((lane) => {
-              const bChamp = lane.blue ? staticData?.champions[lane.blue.championId] : undefined;
-              const rChamp = lane.red ? staticData?.champions[lane.red.championId] : undefined;
-              const bLeads = lane.diff > 0;
-              const rLeads = lane.diff < 0;
+              const ally = isChaos ? lane.red : lane.blue;
+              const enemy = isChaos ? lane.blue : lane.red;
+              const laneAllyDiff = (ally?.itemGold ?? 0) - (enemy?.itemGold ?? 0);
+              const allyChamp = ally ? staticData?.champions[ally.championId] : undefined;
+              const enemyChamp = enemy ? staticData?.champions[enemy.championId] : undefined;
+              const aLeads = laneAllyDiff > 0;
+              const eLeads = laneAllyDiff < 0;
               return (
                 <div
                   key={lane.slot}
@@ -340,26 +347,26 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     <span className="text-[10px] font-bold text-slate-400">{lane.label}</span>
                     <span
                       className={`text-[10px] font-extrabold tabular-nums ${
-                        bLeads ? 'text-sky-300' : rLeads ? 'text-rose-300' : 'text-slate-400'
+                        aLeads ? 'text-sky-300' : eLeads ? 'text-rose-300' : 'text-slate-400'
                       }`}
                     >
-                      {bLeads ? '◀ ' : ''}
-                      {fmtAbsGold(lane.diff)}
-                      {rLeads ? ' ▶' : ''}
+                      {aLeads ? '◀ ' : ''}
+                      {fmtAbsGold(laneAllyDiff)}
+                      {eLeads ? ' ▶' : ''}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1 min-w-0">
-                      <IconImg src={bChamp?.iconUrl} alt={lane.blue?.championName || ''} className="w-5 h-5" rounded="rounded-full" />
+                      <IconImg src={allyChamp?.iconUrl} alt={ally?.championName || ''} className="w-5 h-5" rounded="rounded-full" />
                       <span className="text-[10px] font-semibold text-sky-200 tabular-nums">
-                        {fmtGold(lane.blue?.itemGold ?? 0)}
+                        {fmtGold(ally?.itemGold ?? 0)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 min-w-0">
                       <span className="text-[10px] font-semibold text-rose-200 tabular-nums">
-                        {fmtGold(lane.red?.itemGold ?? 0)}
+                        {fmtGold(enemy?.itemGold ?? 0)}
                       </span>
-                      <IconImg src={rChamp?.iconUrl} alt={lane.red?.championName || ''} className="w-5 h-5" rounded="rounded-full" />
+                      <IconImg src={enemyChamp?.iconUrl} alt={enemy?.championName || ''} className="w-5 h-5" rounded="rounded-full" />
                     </div>
                   </div>
                 </div>

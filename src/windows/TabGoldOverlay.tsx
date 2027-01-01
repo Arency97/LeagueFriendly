@@ -28,12 +28,18 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
   const offsetY = settings.tabOverlayOffsetY || 0;
   const scale = settings.tabOverlayScale || 1;
   const rowGap = settings.tabOverlayRowGap || 7.0;
-  const blueTotalLeads = liveGold.totalDiff > 0;
-  const redTotalLeads = liveGold.totalDiff < 0;
+
+  // LoL Tab scoreboard ALWAYS puts ORDER on the left and CHAOS on the right,
+  // while coloring YOUR team Sky Blue and ENEMY team Rose Red.
+  const leftIsAlly = liveGold.localPlayerTeam !== 'CHAOS';
+  const leftLeads = liveGold.totalDiff > 0;
+  const rightLeads = liveGold.totalDiff < 0;
+  const leadingIsAlly = (leftLeads && leftIsAlly) || (rightLeads && !leftIsAlly);
+  const leadingIsEnemy = (leftLeads && !leftIsAlly) || (rightLeads && leftIsAlly);
 
   return (
     <div className="h-screen w-screen bg-transparent pointer-events-none overflow-hidden relative">
-      {/* Top Team Item-Gold Header (NO + / - signs, winning team color only) */}
+      {/* Top Team Item-Gold Header (Left = ORDER, Right = CHAOS; Ally = Blue, Enemy = Red) */}
       <div
         style={{
           position: 'fixed',
@@ -51,19 +57,22 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
       >
         <div className="flex items-center" style={{ gap: '0.45vh' }}>
           <span
-            className="rounded-full bg-sky-400 shrink-0"
+            className={`rounded-full shrink-0 ${leftIsAlly ? 'bg-sky-400' : 'bg-rose-400'}`}
             style={{ width: '0.7vh', height: '0.7vh' }}
           />
-          <span className="font-extrabold text-sky-300 tabular-nums" style={{ textShadow: '0 1px 2px #000' }}>
+          <span
+            className={`font-extrabold tabular-nums ${leftIsAlly ? 'text-sky-300' : 'text-rose-300'}`}
+            style={{ textShadow: '0 1px 2px #000' }}
+          >
             {fmtGold(liveGold.blueTotalGold)}
           </span>
         </div>
 
         <div
           className={`flex items-center rounded border-[1.5px] ${
-            blueTotalLeads
+            leadingIsAlly
               ? 'border-sky-400/90 bg-sky-950/90'
-              : redTotalLeads
+              : leadingIsEnemy
               ? 'border-rose-400/90 bg-rose-950/90'
               : 'border-slate-500/70 bg-obsidian-900'
           }`}
@@ -72,35 +81,40 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
           <Coins className="text-hextech-gold shrink-0" style={{ width: '1.15vh', height: '1.15vh' }} />
           <span
             className={`font-extrabold tabular-nums ${
-              blueTotalLeads
+              leadingIsAlly
                 ? 'text-sky-200'
-                : redTotalLeads
+                : leadingIsEnemy
                 ? 'text-rose-200'
                 : 'text-slate-200'
             }`}
             style={{ textShadow: '0 1px 2px #000' }}
           >
-            {blueTotalLeads ? '◀ ' : ''}
+            {leftLeads ? '◀ ' : ''}
             {fmtAbsGold(liveGold.totalDiff)}
-            {redTotalLeads ? ' ▶' : ''}
+            {rightLeads ? ' ▶' : ''}
           </span>
         </div>
 
         <div className="flex items-center" style={{ gap: '0.45vh' }}>
-          <span className="font-extrabold text-rose-300 tabular-nums" style={{ textShadow: '0 1px 2px #000' }}>
+          <span
+            className={`font-extrabold tabular-nums ${leftIsAlly ? 'text-rose-300' : 'text-sky-300'}`}
+            style={{ textShadow: '0 1px 2px #000' }}
+          >
             {fmtGold(liveGold.redTotalGold)}
           </span>
           <span
-            className="rounded-full bg-rose-400 shrink-0"
+            className={`rounded-full shrink-0 ${leftIsAlly ? 'bg-rose-400' : 'bg-sky-400'}`}
             style={{ width: '0.7vh', height: '0.7vh' }}
           />
         </div>
       </div>
 
-      {/* 5 High-Contrast Single-Row Lane Gold Badges (NO + / - signs) */}
+      {/* 5 High-Contrast Single-Row Lane Gold Badges (Ally lead = Blue, Enemy lead = Red) */}
       {liveGold.lanes.map((lane) => {
-        const blueLeads = lane.diff > 0;
-        const redLeads = lane.diff < 0;
+        const lLeads = lane.diff > 0;
+        const rLeads = lane.diff < 0;
+        const allyLeads = (lLeads && leftIsAlly) || (rLeads && !leftIsAlly);
+        const enemyLeads = (lLeads && !leftIsAlly) || (rLeads && leftIsAlly);
         const topVh = 32.8 + lane.slot * rowGap;
         return (
           <div
@@ -115,9 +129,9 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
               padding: '0.32vh 0.7vh',
               backgroundColor: 'rgba(5, 8, 14, 0.98)',
               boxShadow: '0 2px 10px rgba(0, 0, 0, 0.98)',
-              borderColor: blueLeads
+              borderColor: allyLeads
                 ? 'rgba(96, 200, 255, 0.95)'
-                : redLeads
+                : enemyLeads
                 ? 'rgba(255, 107, 129, 0.95)'
                 : 'rgba(148, 163, 184, 0.65)',
               borderWidth: '1.5px',
@@ -128,14 +142,14 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
             <span
               style={{
                 fontSize: '1.22vh',
-                color: blueLeads ? '#60C8FF' : redLeads ? '#FF6B81' : '#CBD5E1',
+                color: allyLeads ? '#60C8FF' : enemyLeads ? '#FF6B81' : '#CBD5E1',
                 textShadow: '0 1px 2px #000',
               }}
               className="font-black tabular-nums tracking-tight leading-none"
             >
-              {blueLeads ? '◀ ' : ''}
+              {lLeads ? '◀ ' : ''}
               {fmtAbsGold(lane.diff)}
-              {redLeads ? ' ▶' : ''}
+              {rLeads ? ' ▶' : ''}
             </span>
           </div>
         );

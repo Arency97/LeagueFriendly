@@ -255,7 +255,8 @@ export interface LiveGameGoldState {
   gameMode: string;
   blueTotalGold: number;
   redTotalGold: number;
-  totalDiff: number; // blue - red
+  totalDiff: number; // ORDER (blue) - CHAOS (red)
+  localPlayerTeam: 'ORDER' | 'CHAOS';
   lanes: LiveGoldLaneDiff[];
   activePlayerChampionId: number;
   activePlayerRole: RoleKey | '';
