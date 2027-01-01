@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, ArrowUpDown } from 'lucide-react';
 import { ChampionBuild, ImportStatus, LiveGameGoldState, MetaTierEntry, RoleKey, StaticGameData } from '../shared/types';
+import { AppLang, getTranslations } from '../shared/i18n';
 import { IconImg } from './IconImg';
 import { BuildPanel } from './BuildPanel';
 
@@ -10,6 +11,7 @@ interface MetaViewProps {
   flashSlot: 'D' | 'F';
   importStatus: ImportStatus | null;
   liveGold?: LiveGameGoldState | null;
+  language?: AppLang;
   compact?: boolean;
   onSelectBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<void>;
   onImport: (type: 'all' | 'runes' | 'spells' | 'items', championId: number, role: RoleKey) => Promise<void>;
@@ -50,10 +52,12 @@ export const MetaView: React.FC<MetaViewProps> = ({
   flashSlot,
   importStatus,
   liveGold,
+  language = 'pl_PL',
   compact = false,
   onSelectBuild,
   onImport,
 }) => {
+  const t = getTranslations(language);
   const [role, setRole] = useState<RoleKey>('mid');
   const [entries, setEntries] = useState<MetaTierEntry[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -140,7 +144,7 @@ export const MetaView: React.FC<MetaViewProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Szukaj postaci..."
+              placeholder={t.meta.searchPlaceholder}
               className="pl-8 pr-3 py-1.5 rounded-lg bg-obsidian-900 border border-obsidian-600 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-hextech-cyan/60 w-44"
             />
           </div>
@@ -148,7 +152,7 @@ export const MetaView: React.FC<MetaViewProps> = ({
             onClick={() => void loadRole(role, true)}
             disabled={loadingList}
             className="p-1.5 rounded-lg bg-obsidian-800 border border-obsidian-600 text-slate-300 hover:text-hextech-cyan hover:border-hextech-cyan/50 transition disabled:opacity-50"
-            title="Odśwież tier listę z u.gg"
+            title={t.meta.refreshTooltip}
           >
             <RefreshCw className={`w-4 h-4 ${loadingList ? 'animate-spin' : ''}`} />
           </button>
@@ -163,6 +167,7 @@ export const MetaView: React.FC<MetaViewProps> = ({
           flashSlot={flashSlot}
           importStatus={importStatus}
           liveGold={liveGold}
+          language={language}
           loading={loadingBuild}
           onRefresh={() => void handleSelectChamp(activeBuild.championId, activeBuild.role, true)}
           onImport={onImport}
@@ -173,40 +178,40 @@ export const MetaView: React.FC<MetaViewProps> = ({
       <div className="lf-card rounded-xl overflow-hidden">
         <div className="grid grid-cols-12 px-4 py-2.5 bg-obsidian-900/90 border-b border-obsidian-600/70 text-[11px] font-bold uppercase tracking-wider text-slate-400">
           <div className="col-span-1">#</div>
-          <div className="col-span-4">Postać</div>
+          <div className="col-span-4">{t.meta.colChamp}</div>
           <button
             onClick={() => handleSort('tier')}
             className="col-span-2 flex items-center gap-1 hover:text-hextech-goldLight text-left"
           >
-            Tier <ArrowUpDown className="w-3 h-3" />
+            {t.meta.colTier} <ArrowUpDown className="w-3 h-3" />
           </button>
           <button
             onClick={() => handleSort('winRate')}
             className="col-span-2 flex items-center gap-1 hover:text-hextech-goldLight text-left"
           >
-            Win Rate <ArrowUpDown className="w-3 h-3" />
+            {t.meta.colWinRate} <ArrowUpDown className="w-3 h-3" />
           </button>
           <button
             onClick={() => handleSort('pickRate')}
             className="col-span-1 flex items-center gap-1 hover:text-hextech-goldLight text-left"
           >
-            Pick <ArrowUpDown className="w-3 h-3" />
+            {t.meta.colPick} <ArrowUpDown className="w-3 h-3" />
           </button>
           <button
             onClick={() => handleSort('banRate')}
             className="col-span-2 flex items-center gap-1 hover:text-hextech-goldLight justify-end"
           >
-            Ban Rate <ArrowUpDown className="w-3 h-3" />
+            {t.meta.colBan} <ArrowUpDown className="w-3 h-3" />
           </button>
         </div>
 
         <div className={`divide-y divide-obsidian-600/40 overflow-y-auto ${compact ? 'max-h-[420px]' : 'max-h-[380px]'}`}>
           {loadingList ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              Pobieranie aktualnej mety z u.gg dla roli {role.toUpperCase()}...
+              {t.meta.loadingRole(role.toUpperCase())}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400">Brak wyników.</div>
+            <div className="p-8 text-center text-xs text-slate-400">{t.meta.noResults}</div>
           ) : (
             filtered.map((entry) => {
               const champ = staticData?.champions[entry.championId];

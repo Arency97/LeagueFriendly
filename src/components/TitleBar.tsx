@@ -1,25 +1,14 @@
 import React from 'react';
 import { Eye, Minus, Square, X, FlaskConical, Wifi, WifiOff } from 'lucide-react';
 import { AppSnapshot } from '../shared/types';
+import { getTranslations } from '../shared/i18n';
 
 interface TitleBarProps {
   snapshot: AppSnapshot;
 }
 
-const PHASE_LABELS: Record<string, string> = {
-  None: 'Menu główne',
-  Lobby: 'W lobby',
-  Matchmaking: 'W kolejce',
-  ReadyCheck: 'Znaleziono mecz',
-  ChampSelect: 'Wybór bohaterów',
-  InProgress: 'W trakcie gry',
-  WaitingForStats: 'Podsumowanie',
-  PreEndOfGame: 'Koniec gry',
-  EndOfGame: 'Ekran po grze',
-  Reconnect: 'Ponowne łączenie',
-};
-
 export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
+  const t = getTranslations(snapshot.settings.language);
   const hotkeyLabel = (snapshot.settings.overlayHotkey || 'CommandOrControl+Z').replace(
     'CommandOrControl',
     'Ctrl'
@@ -56,8 +45,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
           {snapshot.lcu.connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
           <span>
             {snapshot.lcu.connected
-              ? `${PHASE_LABELS[snapshot.lcu.phase] || snapshot.lcu.phase}`
-              : 'Oczekiwanie na klienta LoL'}
+              ? t.titleBar.phases[snapshot.lcu.phase] || snapshot.lcu.phase
+              : t.titleBar.waitingLol}
           </span>
         </div>
 
@@ -69,10 +58,33 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
       </div>
 
       <div className="flex items-center gap-2 no-drag">
+        {/* Instant 1-click PL / EN Language Toggle */}
+        <div
+          className="flex items-center bg-obsidian-800/90 border border-obsidian-600 rounded-md p-0.5 gap-0.5"
+          title="Polski / English"
+        >
+          {([
+            { code: 'pl_PL' as const, label: 'PL' },
+            { code: 'en_US' as const, label: 'EN' },
+          ]).map((opt) => (
+            <button
+              key={opt.code}
+              onClick={() => void window.leagueFriendly.updateSettings({ language: opt.code })}
+              className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition ${
+                snapshot.settings.language === opt.code
+                  ? 'bg-hextech-cyan text-obsidian-950 shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
         {/* Instant 1-click Flash D / F Toggle */}
         <div
           className="flex items-center bg-obsidian-800/90 border border-obsidian-600 rounded-md p-0.5 gap-0.5"
-          title="Szybkie przełączenie klawisza Błysku (Flash D / F)"
+          title={t.titleBar.flashTooltip}
         >
           <span className="text-[10px] font-semibold text-slate-400 px-1.5">Flash</span>
           {(['D', 'F'] as const).map((key) => (
@@ -92,7 +104,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
 
         <button
           onClick={() => void window.leagueFriendly.toggleDemoMode(!snapshot.settings.demoMode)}
-          title="Przełącz tryb podglądu z przykładowymi danymi (bez uruchamiania LoL-a)"
+          title={t.titleBar.demoTooltip}
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition border ${
             snapshot.settings.demoMode
               ? 'bg-hextech-gold/20 border-hextech-gold/60 text-hextech-goldLight'
@@ -108,8 +120,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
           disabled={!canOpenOverlay}
           title={
             canOpenOverlay
-              ? `Otwórz/ukryj nakładkę w grze (${hotkeyLabel})`
-              : 'Nakładka dostępna tylko podczas aktywnej gry LoL (lub w Trybie Demo)'
+              ? t.titleBar.overlayOpenTooltip(hotkeyLabel)
+              : t.titleBar.overlayDisabledTooltip
           }
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition ${
             canOpenOverlay
@@ -126,21 +138,21 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
         <button
           onClick={() => window.leagueFriendly.windowAction('minimize')}
           className="p-1.5 rounded hover:bg-obsidian-700 text-slate-400 hover:text-white transition"
-          title="Minimalizuj"
+          title={t.titleBar.minimize}
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => window.leagueFriendly.windowAction('maximize')}
           className="p-1.5 rounded hover:bg-obsidian-700 text-slate-400 hover:text-white transition"
-          title="Maksymalizuj"
+          title={t.titleBar.maximize}
         >
           <Square className="w-3 h-3" />
         </button>
         <button
           onClick={() => window.leagueFriendly.windowAction('hide')}
           className="p-1.5 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
-          title="Ukryj do zasobnika systemowego"
+          title={t.titleBar.hideToTray}
         >
           <X className="w-3.5 h-3.5" />
         </button>

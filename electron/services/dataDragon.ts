@@ -12,7 +12,7 @@ import {
 const CDRAGON_BASE =
   'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/perk-images/statmods';
 
-export const DEFAULT_STAT_SHARDS: Record<number, StatShardStatic> = {
+export const STAT_SHARDS_PL: Record<number, StatShardStatic> = {
   5008: { id: 5008, name: 'Siła adaptacyjna', iconUrl: `${CDRAGON_BASE}/statmodsadaptiveforceicon.png`, row: 0 },
   5005: { id: 5005, name: 'Prędkość ataku', iconUrl: `${CDRAGON_BASE}/statmodsattackspeedicon.png`, row: 0 },
   5007: { id: 5007, name: 'Przyspieszenie umiejętności', iconUrl: `${CDRAGON_BASE}/statmodscdrscalingicon.png`, row: 0 },
@@ -23,6 +23,20 @@ export const DEFAULT_STAT_SHARDS: Record<number, StatShardStatic> = {
   5002: { id: 5002, name: 'Pancerz', iconUrl: `${CDRAGON_BASE}/statmodsarmoricon.png`, row: 2 },
   5003: { id: 5003, name: 'Odporność na magię', iconUrl: `${CDRAGON_BASE}/statmodsmagicresicon.png`, row: 2 },
 };
+
+export const STAT_SHARDS_EN: Record<number, StatShardStatic> = {
+  5008: { id: 5008, name: 'Adaptive Force', iconUrl: `${CDRAGON_BASE}/statmodsadaptiveforceicon.png`, row: 0 },
+  5005: { id: 5005, name: 'Attack Speed', iconUrl: `${CDRAGON_BASE}/statmodsattackspeedicon.png`, row: 0 },
+  5007: { id: 5007, name: 'Ability Haste', iconUrl: `${CDRAGON_BASE}/statmodscdrscalingicon.png`, row: 0 },
+  5010: { id: 5010, name: 'Move Speed', iconUrl: `${CDRAGON_BASE}/statmodsmovementspeedicon.png`, row: 1 },
+  5001: { id: 5001, name: 'Health Scaling', iconUrl: `${CDRAGON_BASE}/statmodshealthscalingicon.png`, row: 2 },
+  5011: { id: 5011, name: 'Flat Health', iconUrl: `${CDRAGON_BASE}/statmodshealthplusicon.png`, row: 1 },
+  5013: { id: 5013, name: 'Tenacity & Slow Resist', iconUrl: `${CDRAGON_BASE}/statmodstenacityicon.png`, row: 2 },
+  5002: { id: 5002, name: 'Armor', iconUrl: `${CDRAGON_BASE}/statmodsarmoricon.png`, row: 2 },
+  5003: { id: 5003, name: 'Magic Resist', iconUrl: `${CDRAGON_BASE}/statmodsmagicresicon.png`, row: 2 },
+};
+
+export const DEFAULT_STAT_SHARDS = STAT_SHARDS_PL;
 
 async function fetchJson<T>(url: string, timeoutMs = 12000): Promise<T> {
   const controller = new AbortController();
@@ -160,7 +174,7 @@ export class DataDragonService {
       items,
       spells,
       runeTrees,
-      statShards: DEFAULT_STAT_SHARDS,
+      statShards: language === 'en_US' ? STAT_SHARDS_EN : STAT_SHARDS_PL,
     };
 
     this.cached = data;

@@ -5,6 +5,7 @@ import { LobbyView } from '../components/LobbyView';
 import { BuildPanel } from '../components/BuildPanel';
 import { MetaView } from '../components/MetaView';
 import { StickyMatchBar } from '../components/StickyMatchBar';
+import { getTranslations } from '../shared/i18n';
 
 interface InGameOverlayProps {
   snapshot: AppSnapshot | null;
@@ -64,6 +65,8 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
 
   if (!snapshot) return null;
 
+  const lang = snapshot.settings.language;
+  const t = getTranslations(lang);
   const hotkeyLabel = (snapshot.settings.overlayHotkey || 'CommandOrControl+Z').replace(
     'CommandOrControl',
     'Ctrl'
@@ -105,9 +108,9 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             </span>
             <div className="flex items-center gap-1 no-drag">
               {[
-                { id: 'lobby' as const, label: 'Lobby & Złoto', icon: <Users className="w-3.5 h-3.5" /> },
-                { id: 'build' as const, label: 'Build & Runy', icon: <Sparkles className="w-3.5 h-3.5" /> },
-                { id: 'meta' as const, label: 'Meta', icon: <Flame className="w-3.5 h-3.5" /> },
+                { id: 'lobby' as const, label: t.overlay.tabLobby, icon: <Users className="w-3.5 h-3.5" /> },
+                { id: 'build' as const, label: t.overlay.tabBuild, icon: <Sparkles className="w-3.5 h-3.5" /> },
+                { id: 'meta' as const, label: t.overlay.tabMeta, icon: <Flame className="w-3.5 h-3.5" /> },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -129,7 +132,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             {/* Quick Flash D/F Toggle */}
             <div
               className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
-              title="Przełącz Flash (D / F)"
+              title={t.overlay.flashTooltip}
             >
               <span className="text-[9px] text-slate-400 px-1 font-semibold">F</span>
               {(['D', 'F'] as const).map((key) => (
@@ -150,7 +153,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             {/* Quick Size Presets S / M / L */}
             <div
               className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
-              title="Szybka zmiana rozmiaru nakładki"
+              title={t.overlay.sizeTooltip}
             >
               {SIZE_PRESETS.map((p) => {
                 const active = Math.abs(curW - p.width) < 30 && Math.abs(curH - p.height) < 30;
@@ -176,7 +179,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             <button
               onClick={() => void window.leagueFriendly.toggleOverlay(false)}
               className="p-1 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
-              title="Ukryj nakładkę"
+              title={t.overlay.hideTooltip}
             >
               <X className="w-4 h-4" />
             </button>
@@ -199,6 +202,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               lobby={snapshot.lobby}
               liveGold={snapshot.liveGold}
               staticData={staticData}
+              language={lang}
               compact
               onInspectChampion={async (id, r) => {
                 await window.leagueFriendly.getChampionBuild(id, r);
@@ -213,6 +217,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               flashSlot={snapshot.settings.flashSlot}
               importStatus={snapshot.importStatus}
               liveGold={snapshot.liveGold}
+              language={lang}
               compact
               onImport={handleImport}
             />
@@ -224,6 +229,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               flashSlot={snapshot.settings.flashSlot}
               importStatus={snapshot.importStatus}
               liveGold={snapshot.liveGold}
+              language={lang}
               compact
               onSelectBuild={async (id, r, force) => {
                 await window.leagueFriendly.getChampionBuild(id, r, force);
@@ -237,7 +243,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
         {/* Bottom-right drag resize grip */}
         <div
           onMouseDown={startResize}
-          title="Przeciągnij, aby zmienić rozmiar nakładki"
+          title={t.overlay.resizeGripTooltip}
           className="no-drag absolute bottom-1 right-1 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5 opacity-60 hover:opacity-100 transition"
         >
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">

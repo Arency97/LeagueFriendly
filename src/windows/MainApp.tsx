@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Users, Flame, History, Settings } from 'lucide-react';
 import { AppSettings, AppSnapshot, RoleKey, StaticGameData } from '../shared/types';
+import { getTranslations } from '../shared/i18n';
 import { TitleBar } from '../components/TitleBar';
 import { LobbyView } from '../components/LobbyView';
 import { MetaView } from '../components/MetaView';
@@ -21,10 +22,13 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
   if (!snapshot) {
     return (
       <div className="h-screen w-screen bg-obsidian-900 flex items-center justify-center text-hextech-goldLight text-sm font-semibold">
-        Uruchamianie LeagueFriendly...
+        Starting LeagueFriendly...
       </div>
     );
   }
+
+  const lang = snapshot.settings.language;
+  const t = getTranslations(lang);
 
   const handleImport = async (
     type: 'all' | 'runes' | 'spells' | 'items',
@@ -47,10 +51,10 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'lobby', label: 'Lobby & Mecz', icon: <Users className="w-4 h-4" /> },
-    { id: 'meta', label: 'Meta & Buildy', icon: <Flame className="w-4 h-4" /> },
-    { id: 'after', label: 'Po grze', icon: <History className="w-4 h-4" /> },
-    { id: 'settings', label: 'Ustawienia', icon: <Settings className="w-4 h-4" /> },
+    { id: 'lobby', label: t.nav.lobby, icon: <Users className="w-4 h-4" /> },
+    { id: 'meta', label: t.nav.meta, icon: <Flame className="w-4 h-4" /> },
+    { id: 'after', label: t.nav.after, icon: <History className="w-4 h-4" /> },
+    { id: 'settings', label: t.nav.settings, icon: <Settings className="w-4 h-4" /> },
   ];
 
   return (
@@ -78,12 +82,12 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
           </nav>
 
           <div className="rounded-xl bg-obsidian-850/80 border border-obsidian-600/50 p-3 space-y-1.5 text-[11px]">
-            <div className="font-bold text-hextech-gold">Wskazówki</div>
+            <div className="font-bold text-hextech-gold">{t.nav.tipsTitle}</div>
             <div className="text-slate-400 leading-snug">
-              <strong className="text-slate-200">Ctrl + Z</strong> — pokaż / ukryj nakładkę w grze.
+              <strong className="text-slate-200">Ctrl + Z</strong> — {t.nav.tipOverlay}
             </div>
             <div className="text-slate-400 leading-snug">
-              <strong className="text-slate-200">Tab</strong> — różnica złota z itemków nad tabelą.
+              <strong className="text-slate-200">Tab</strong> — {t.nav.tipTab}
             </div>
           </div>
         </aside>
@@ -101,6 +105,7 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
                 lobby={snapshot.lobby}
                 liveGold={snapshot.liveGold}
                 staticData={staticData}
+                language={lang}
                 onInspectChampion={(id, r) => void handleInspectChampion(id, r)}
               />
             )}
@@ -111,6 +116,7 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
                 flashSlot={snapshot.settings.flashSlot}
                 importStatus={snapshot.importStatus}
                 liveGold={snapshot.liveGold}
+                language={lang}
                 onSelectBuild={async (id, r, force) => {
                   await window.leagueFriendly.getChampionBuild(id, r, force);
                 }}
@@ -118,7 +124,11 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
               />
             )}
             {tab === 'after' && (
-              <AfterGameView history={snapshot.afterGameHistory} staticData={staticData} />
+              <AfterGameView
+                history={snapshot.afterGameHistory}
+                staticData={staticData}
+                language={lang}
+              />
             )}
             {tab === 'settings' && (
               <SettingsView settings={snapshot.settings} onUpdate={handleUpdateSettings} />

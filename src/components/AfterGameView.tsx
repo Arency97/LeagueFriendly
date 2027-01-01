@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Trophy, Skull, Clock, Swords } from 'lucide-react';
 import { AfterGamePlayer, AfterGameSummary, StaticGameData } from '../shared/types';
+import { AppLang, getTranslations } from '../shared/i18n';
 import { IconImg } from './IconImg';
 
 interface AfterGameViewProps {
   history: AfterGameSummary[];
   staticData: StaticGameData | null;
+  language?: AppLang;
 }
 
 function fmtDuration(sec: number): string {
@@ -14,7 +16,12 @@ function fmtDuration(sec: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticData }) => {
+export const AfterGameView: React.FC<AfterGameViewProps> = ({
+  history,
+  staticData,
+  language = 'pl_PL',
+}) => {
+  const t = getTranslations(language);
   const [selectedId, setSelectedId] = useState<string>(history[0]?.id || '');
   const active = history.find((m) => m.id === selectedId) || history[0];
 
@@ -22,10 +29,11 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
     return (
       <div className="lf-card rounded-xl p-10 text-center space-y-3">
         <Swords className="w-10 h-10 text-hextech-gold/60 mx-auto" />
-        <h3 className="text-base font-bold text-slate-100">Brak zapisanych podsumowań meczów</h3>
+        <h3 className="text-base font-bold text-slate-100">{t.afterGame.emptyTitle}</h3>
         <p className="text-xs text-slate-400 max-w-md mx-auto">
-          Po zakończeniu meczu LeagueFriendly automatycznie zapisze tutaj zwięzły ekran podsumowania. Możesz też włączyć
-          <strong> Tryb Demo</strong>, aby zobaczyć przykładowy feed po grze.
+          {t.afterGame.emptyBodyPrefix}
+          <strong>{t.afterGame.emptyBodyDemo}</strong>
+          {t.afterGame.emptyBodySuffix}
         </p>
       </div>
     );
@@ -67,7 +75,7 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
 
         <div className="col-span-2 tabular-nums">
           <div className="flex justify-between text-[10px] text-slate-300 mb-1">
-            <span>{p.damageDealt.toLocaleString('pl-PL')}</span>
+            <span>{p.damageDealt.toLocaleString(t.localeCode)}</span>
             <span className="text-slate-500">DMG</span>
           </div>
           <div className="h-1.5 rounded-full bg-obsidian-950 overflow-hidden">
@@ -79,8 +87,12 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
         </div>
 
         <div className="col-span-2 text-center tabular-nums text-[11px] text-slate-300">
-          <div>{p.cs} CS • {p.visionScore} wiz</div>
-          <div className="text-[10px] text-hextech-gold">{(p.goldEarned / 1000).toFixed(1)}k gold</div>
+          <div>
+            {p.cs} CS • {p.visionScore} {t.afterGame.visionShort}
+          </div>
+          <div className="text-[10px] text-hextech-gold">
+            {(p.goldEarned / 1000).toFixed(1)}k {t.afterGame.goldShort}
+          </div>
         </div>
 
         <div className="col-span-3 flex items-center justify-end gap-1">
@@ -119,7 +131,7 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
                   : 'bg-obsidian-800 border-obsidian-600 text-slate-400 hover:text-slate-200'
               }`}
             >
-              {m.win ? 'Wygrana' : 'Porażka'} • {fmtDuration(m.durationSec)}
+              {m.win ? t.afterGame.victoryShort : t.afterGame.defeatShort} • {fmtDuration(m.durationSec)}
             </button>
           ))}
         </div>
@@ -148,7 +160,7 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
                 <Skull className="w-5 h-5 text-rose-300" />
               )}
               <h2 className={`text-2xl font-extrabold ${active.win ? 'text-emerald-300' : 'text-rose-300'}`}>
-                {active.win ? 'WYGRANA' : 'PORAŻKA'}
+                {active.win ? t.afterGame.victory : t.afterGame.defeat}
               </h2>
             </div>
             <div className="flex items-center gap-3 text-xs text-slate-300 mt-1">
@@ -167,11 +179,11 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
         {localPlayer && (
           <div className="flex items-center gap-3 tabular-nums">
             {[
-              { label: 'KDA', value: `${localPlayer.kills}/${localPlayer.deaths}/${localPlayer.assists}` },
-              { label: 'Farma (CS)', value: `${localPlayer.cs}` },
-              { label: 'Złoto', value: `${(localPlayer.goldEarned / 1000).toFixed(1)}k` },
-              { label: 'Obrażenia', value: localPlayer.damageDealt.toLocaleString('pl-PL') },
-              { label: 'Wizja', value: `${localPlayer.visionScore}` },
+              { label: t.afterGame.statKda, value: `${localPlayer.kills}/${localPlayer.deaths}/${localPlayer.assists}` },
+              { label: t.afterGame.statCs, value: `${localPlayer.cs}` },
+              { label: t.afterGame.statGold, value: `${(localPlayer.goldEarned / 1000).toFixed(1)}k` },
+              { label: t.afterGame.statDamage, value: localPlayer.damageDealt.toLocaleString(t.localeCode) },
+              { label: t.afterGame.statVision, value: `${localPlayer.visionScore}` },
             ].map((stat) => (
               <div key={stat.label} className="bg-obsidian-900/75 border border-obsidian-600/60 rounded-lg px-3 py-2 text-center">
                 <div className="text-[10px] text-slate-400 uppercase font-semibold">{stat.label}</div>
@@ -186,13 +198,13 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({ history, staticDat
       <div className="space-y-3">
         <div className="space-y-1.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300 px-1">
-            Drużyna niebieska
+            {t.afterGame.blueTeam}
           </div>
           {bluePlayers.map(renderRow)}
         </div>
         <div className="space-y-1.5">
           <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300 px-1">
-            Drużyna czerwona
+            {t.afterGame.redTeam}
           </div>
           {redPlayers.map(renderRow)}
         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppSnapshot, StaticGameData } from '../shared/types';
+import { getTranslations } from '../shared/i18n';
 import { Coins } from 'lucide-react';
 
 interface TabGoldOverlayProps {
@@ -18,6 +19,7 @@ function fmtAbsGold(v: number): string {
 export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
   if (!snapshot) return null;
   const { liveGold, settings, tabOverlay } = snapshot;
+  const t = getTranslations(settings.language);
 
   if (!liveGold.isActive && !tabOverlay.preview) {
     return null;
@@ -151,7 +153,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
           }}
           className="px-3 py-1 rounded-full border border-hextech-gold font-bold text-hextech-goldLight whitespace-nowrap shadow-xl"
         >
-          Tryb podglądu nakładki Tab — dostosuj Offset Y, Skala i Odstęp wierszy w Ustawieniach
+          {t.tabOverlay.previewBanner}
         </div>
       )}
     </div>

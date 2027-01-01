@@ -1,22 +1,15 @@
 import React, { useState } from 'react';
 import { Monitor, Eye, Coins, Download, ShieldCheck, RefreshCw } from 'lucide-react';
 import { AppSettings } from '../shared/types';
+import { getTranslations } from '../shared/i18n';
 
 interface SettingsViewProps {
   settings: AppSettings;
   onUpdate: (partial: Partial<AppSettings>) => Promise<void>;
 }
 
-const HOTKEY_OPTIONS = [
-  { value: 'CommandOrControl+Z', label: 'Ctrl + Z (domyślny)' },
-  { value: 'CommandOrControl+X', label: 'Ctrl + X' },
-  { value: 'Alt+Z', label: 'Alt + Z' },
-  { value: 'Alt+X', label: 'Alt + X' },
-  { value: 'F9', label: 'F9' },
-  { value: 'F10', label: 'F10' },
-];
-
 export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }) => {
+  const t = getTranslations(settings.language);
   const [cacheMsg, setCacheMsg] = useState('');
   const [apiTest, setApiTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [testingApi, setTestingApi] = useState(false);
@@ -63,7 +56,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
 
   const handleClearCache = async () => {
     await window.leagueFriendly.refreshMetaCache();
-    setCacheMsg('Cache mety u.gg został wyczyszczony.');
+    setCacheMsg(t.settings.cacheCleared);
     setTimeout(() => setCacheMsg(''), 3000);
   };
 
@@ -73,13 +66,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
       <div className="lf-card rounded-xl p-4 space-y-1">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-hextech-gold mb-1">
           <Monitor className="w-4 h-4" />
-          <span>Okno aplikacji na drugi monitor</span>
+          <span>{t.settings.desktopCardTitle}</span>
         </div>
         <Toggle
           checked={settings.showDesktopApp}
           onChange={(v) => void onUpdate({ showDesktopApp: v })}
-          label="Pokazuj okno LeagueFriendly (domyślnie włączone)"
-          description="Po wyłączeniu aplikacja chowa się do zasobnika systemowego (traya), a nakładki w grze działają dalej w tle."
+          label={t.settings.showDesktopLabel}
+          description={t.settings.showDesktopDesc}
         />
       </div>
 
@@ -87,25 +80,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
       <div className="lf-card rounded-xl p-4 space-y-2">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-hextech-cyan mb-1">
           <Eye className="w-4 h-4" />
-          <span>Nakładka w grze (Facecheck style)</span>
+          <span>{t.settings.overlayCardTitle}</span>
         </div>
         <Toggle
           checked={settings.overlayEnabled}
           onChange={(v) => void onUpdate({ overlayEnabled: v })}
-          label="Włącz chowaną nakładkę w grze"
-          description="Domyślnie ukryta — nie zasłania ekranu. Otwierasz i zamykasz ją skrótem klawiszowym."
+          label={t.settings.overlayEnableLabel}
+          description={t.settings.overlayEnableDesc}
         />
         <div className="flex items-center justify-between pt-2 border-t border-obsidian-600/50">
           <div>
-            <div className="text-xs font-bold text-slate-100">Skrót otwierający nakładkę</div>
-            <div className="text-[11px] text-slate-400">Działa globalnie podczas gry (tryb Bez ramek / Borderless)</div>
+            <div className="text-xs font-bold text-slate-100">{t.settings.hotkeyLabel}</div>
+            <div className="text-[11px] text-slate-400">{t.settings.hotkeyDesc}</div>
           </div>
           <select
             value={settings.overlayHotkey}
             onChange={(e) => void onUpdate({ overlayHotkey: e.target.value })}
             className="bg-obsidian-900 border border-obsidian-500 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-hextech-cyan"
           >
-            {HOTKEY_OPTIONS.map((o) => (
+            {t.settings.hotkeyOptions.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -115,7 +108,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-obsidian-600/50">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300 font-semibold">Szerokość nakładki</span>
+              <span className="text-slate-300 font-semibold">{t.settings.overlayWidthLabel}</span>
               <span className="text-hextech-cyan tabular-nums font-bold">{settings.overlayWidth || 1080} px</span>
             </div>
             <input
@@ -130,7 +123,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300 font-semibold">Wysokość nakładki</span>
+              <span className="text-slate-300 font-semibold">{t.settings.overlayHeightLabel}</span>
               <span className="text-hextech-cyan tabular-nums font-bold">{settings.overlayHeight || 820} px</span>
             </div>
             <input
@@ -151,27 +144,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-hextech-gold">
             <Coins className="w-4 h-4" />
-            <span>Nakładka różnicy złota nad tabelą wyników (Tab)</span>
+            <span>{t.settings.tabCardTitle}</span>
           </div>
           <button
             onClick={() => void window.leagueFriendly.previewTabOverlay(5000)}
             className="px-3 py-1.5 rounded-lg text-xs font-bold bg-hextech-gold/20 border border-hextech-gold/60 text-hextech-goldLight hover:bg-hextech-gold/30 transition"
           >
-            Podgląd nakładki Tab (5s)
+            {t.settings.tabPreviewBtn}
           </button>
         </div>
 
         <Toggle
           checked={settings.enableTabGoldOverlay}
           onChange={(v) => void onUpdate({ enableTabGoldOverlay: v })}
-          label="Pokazuj różnicę złota z przedmiotów po przytrzymaniu Tab"
-          description="Wyliczane wyłącznie z widocznych itemków w ekwipunku przez oficjalne Live Client Data API (port 2999). Wymaga trybu gry Bez ramek (Borderless)."
+          label={t.settings.tabEnableLabel}
+          description={t.settings.tabEnableDesc}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-obsidian-600/50">
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300 font-semibold">Przesunięcie (Offset Y)</span>
+              <span className="text-slate-300 font-semibold">{t.settings.offsetYLabel}</span>
               <span className="text-hextech-cyan tabular-nums font-bold">{settings.tabOverlayOffsetY} px</span>
             </div>
             <input
@@ -186,7 +179,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300 font-semibold">Skala nakładki</span>
+              <span className="text-slate-300 font-semibold">{t.settings.scaleLabel}</span>
               <span className="text-hextech-cyan tabular-nums font-bold">{Math.round(settings.tabOverlayScale * 100)}%</span>
             </div>
             <input
@@ -201,7 +194,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
           </div>
           <div>
             <div className="flex justify-between text-xs mb-1">
-              <span className="text-slate-300 font-semibold">Odstęp wierszy (HUD)</span>
+              <span className="text-slate-300 font-semibold">{t.settings.rowGapLabel}</span>
               <span className="text-hextech-cyan tabular-nums font-bold">{(settings.tabOverlayRowGap ?? 7.0).toFixed(1)} vh</span>
             </div>
             <input
@@ -221,31 +214,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
       <div className="lf-card rounded-xl p-4 space-y-1">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1">
           <Download className="w-4 h-4" />
-          <span>Automatyczny import w wyborze bohaterów</span>
+          <span>{t.settings.autoImportCardTitle}</span>
         </div>
         <Toggle
           checked={settings.autoImportRunes}
           onChange={(v) => void onUpdate({ autoImportRunes: v })}
-          label="Auto-import run"
-          description='Tworzy i ustawia stronę o nazwie "LeagueFriendly: [nazwa postaci]".'
+          label={t.settings.autoRunesLabel}
+          description={t.settings.autoRunesDesc}
         />
         <Toggle
           checked={settings.autoImportSpells}
           onChange={(v) => void onUpdate({ autoImportSpells: v })}
-          label="Auto-import czarów przywoływacza"
-          description="Automatycznie ustawia rekomendowane czary z u.gg w ekranie wyboru."
+          label={t.settings.autoSpellsLabel}
+          description={t.settings.autoSpellsDesc}
         />
         <Toggle
           checked={settings.autoImportItemSet}
           onChange={(v) => void onUpdate({ autoImportItemSet: v })}
-          label="Auto-import zestawu przedmiotów do sklepu"
-          description='Dodaje w sklepie zakładkę "LeagueFriendly: [nazwa postaci]" (startowe, core, sytuacyjne).'
+          label={t.settings.autoItemsLabel}
+          description={t.settings.autoItemsDesc}
         />
 
         <div className="flex items-center justify-between pt-3 mt-1 border-t border-obsidian-600/50">
           <div>
-            <div className="text-xs font-bold text-slate-100">Pozycja Błysku (Flash)</div>
-            <div className="text-[11px] text-slate-400">Gdzie automatycznie umieszczać Flash</div>
+            <div className="text-xs font-bold text-slate-100">{t.settings.flashPosLabel}</div>
+            <div className="text-[11px] text-slate-400">{t.settings.flashPosDesc}</div>
           </div>
           <div className="flex gap-1.5">
             {(['D', 'F'] as const).map((key) => (
@@ -269,13 +262,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
       <div className="lf-card rounded-xl p-4 space-y-3">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-300">
           <ShieldCheck className="w-4 h-4 text-hextech-gold" />
-          <span>Riot API, Język i Zgodność z zasadami</span>
+          <span>{t.settings.apiCardTitle}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
             <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-              Klucz Riot Developer API (opcjonalny)
+              {t.settings.apiKeyLabel}
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -294,12 +287,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
                 disabled={testingApi || !settings.riotApiKey}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-obsidian-800 border border-hextech-cyan/50 text-hextech-cyan hover:bg-hextech-cyan/15 transition disabled:opacity-50 shrink-0"
               >
-                {testingApi ? 'Sprawdzam...' : 'Testuj klucz'}
+                {testingApi ? t.settings.testingKeyBtn : t.settings.testKeyBtn}
               </button>
             </div>
-            <p className="text-[10px] text-slate-500 mt-1">
-              Włącza live scouting 10 graczy po starcie meczu rankingowego (Spectator V5, League V4, Match V5, Mastery V4). Klucz deweloperski wygasa po 24h.
-            </p>
+            <p className="text-[10px] text-slate-500 mt-1">{t.settings.apiKeyHint}</p>
             {apiTest && (
               <div className={`text-[11px] mt-1 font-medium ${apiTest.ok ? 'text-emerald-300' : 'text-rose-300'}`}>
                 {apiTest.message}
@@ -307,7 +298,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
             )}
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-slate-400 mb-1">Region</label>
+            <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+              {t.settings.regionLabel}
+            </label>
             <select
               value={settings.riotRegion}
               onChange={(e) => void onUpdate({ riotRegion: e.target.value })}
@@ -323,23 +316,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
         </div>
 
         <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-obsidian-600/50">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-300">Język nazw (Data Dragon):</span>
-            <select
-              value={settings.language}
-              onChange={(e) => void onUpdate({ language: e.target.value as 'pl_PL' | 'en_US' })}
-              className="bg-obsidian-900 border border-obsidian-600 rounded-lg px-2.5 py-1 text-xs text-slate-100"
-            >
-              <option value="pl_PL">Polski (pl_PL)</option>
-              <option value="en_US">English (en_US)</option>
-            </select>
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-semibold text-slate-300">{t.settings.languageLabel}</span>
+            <div className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded-lg p-0.5 gap-0.5">
+              {([
+                { code: 'pl_PL' as const, label: 'Polski (PL)' },
+                { code: 'en_US' as const, label: 'English (EN)' },
+              ]).map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => void onUpdate({ language: opt.code })}
+                  className={`px-3 py-1 rounded-md text-xs font-bold transition ${
+                    settings.language === opt.code
+                      ? 'bg-hextech-cyan text-obsidian-950 shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
           <button
             onClick={() => void handleClearCache()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 border border-obsidian-500 text-slate-200 hover:border-hextech-cyan transition"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Odśwież cache mety u.gg</span>
+            <span>{t.settings.refreshCacheBtn}</span>
           </button>
         </div>
         {cacheMsg && <div className="text-[11px] text-emerald-300">{cacheMsg}</div>}

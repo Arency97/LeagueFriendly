@@ -18,6 +18,7 @@ Lekka aplikacja towarzysząca i nakładka do **League of Legends** zbudowana w s
   - Wylicza złoto wyłącznie z widocznych itemków w ekwipunku przez oficjalne Live Client Data API.
   - Możliwość kalibracji w **Ustawieniach**: *Offset Y*, *Skala* i *Odstęp wierszy (HUD)* + przycisk podglądu 5s.
 - **Zwięzły ekran po grze** (bez zbędnych porównań farmy/KDA na rangach).
+- **Pełna dwujęzyczność `PL / EN`** — przełącznik jednym kliknięciem na górnym pasku i w Ustawieniach (UI, tagi stylu gry, menu w trayu oraz dane Data Dragon `pl_PL` / `en_US`).
 - **Okno desktopowe na drugi monitor** (z opcją ukrycia do traya w Ustawieniach).
 
 ## Uruchomienie i budowanie

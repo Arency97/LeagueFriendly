@@ -27,6 +27,7 @@ import { emptyLobbyState, LcuClientService } from './services/lcuClient';
 import { emptyLiveGoldState, LiveClientApiPoller } from './services/liveClientApi';
 import { TabTracker } from './services/tabTracker';
 import { buildDemoAfterGame, buildDemoLiveGold, buildDemoLobby } from './services/demoData';
+import { getTranslations } from '../src/shared/i18n';
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
 
@@ -371,49 +372,63 @@ function createWindows(): void {
   void tabGoldWindow.loadURL(getWindowUrl('tab-gold'));
 }
 
+function rebuildTrayMenu(): void {
+  if (!tray) return;
+  const settings = settingsStore.getSettings();
+  const t = getTranslations(settings.language);
+  const hk = (settings.overlayHotkey || 'CommandOrControl+Z').replace('CommandOrControl', 'Ctrl');
+  tray.setToolTip(
+    settings.language === 'en_US'
+      ? 'LeagueFriendly — LoL Companion'
+      : 'LeagueFriendly — Asystent LoL'
+  );
+  const menu = Menu.buildFromTemplate([
+    {
+      label: t.tray.openApp,
+      click: () => {
+        mainWindow?.show();
+        mainWindow?.focus();
+      },
+    },
+    {
+      label: t.tray.toggleOverlay(hk),
+      click: () => toggleOverlayWindow(),
+    },
+    {
+      label: t.tray.previewTab,
+      click: () => triggerTabPreview(5000),
+    },
+    {
+      label: t.tray.demoMode,
+      type: 'checkbox',
+      checked: settings.demoMode,
+      click: (item) => {
+        settingsStore.updateSettings({ demoMode: item.checked });
+        applyOverlayHotkey();
+        if (!item.checked && !canShowInGameOverlay()) {
+          myMatchBuild = null;
+          if (overlayWindow?.isVisible()) overlayWindow.hide();
+        }
+        updateTabOverlayWindow();
+        broadcastSnapshot();
+        rebuildTrayMenu();
+      },
+    },
+    { type: 'separator' },
+    {
+      label: t.tray.quit,
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+}
+
 function createTray(): void {
   tray = new Tray(createTrayIcon());
-  tray.setToolTip('LeagueFriendly — Asystent LoL');
-  const rebuildMenu = () => {
-    const settings = settingsStore.getSettings();
-    const menu = Menu.buildFromTemplate([
-      {
-        label: 'Otwórz LeagueFriendly',
-        click: () => {
-          mainWindow?.show();
-          mainWindow?.focus();
-        },
-      },
-      {
-        label: `Nakładka w grze (${settings.overlayHotkey.replace('CommandOrControl', 'Ctrl')})`,
-        click: () => toggleOverlayWindow(),
-      },
-      {
-        label: 'Podgląd nakładki Tab (5s)',
-        click: () => triggerTabPreview(5000),
-      },
-      {
-        label: 'Tryb Demo',
-        type: 'checkbox',
-        checked: settings.demoMode,
-        click: (item) => {
-          settingsStore.updateSettings({ demoMode: item.checked });
-          broadcastSnapshot();
-          rebuildMenu();
-        },
-      },
-      { type: 'separator' },
-      {
-        label: 'Zakończ',
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        },
-      },
-    ]);
-    tray?.setContextMenu(menu);
-  };
-  rebuildMenu();
+  rebuildTrayMenu();
   tray.on('double-click', () => {
     mainWindow?.show();
     mainWindow?.focus();
@@ -436,20 +451,21 @@ async function runAutoImport(championId: number, role: RoleKey): Promise<void> {
   const messages: string[] = [];
   let anySuccess = false;
 
+  const isEn = settings.language === 'en_US';
   if (settings.autoImportRunes) {
     const res = await lcuClient.importRunes(champName, build);
     if (res.success) anySuccess = true;
-    messages.push(res.success ? 'Runy OK' : 'Runy błąd');
+    messages.push(res.success ? (isEn ? 'Runes OK' : 'Runy OK') : (isEn ? 'Runes error' : 'Runy błąd'));
   }
   if (settings.autoImportSpells) {
     const res = await lcuClient.importSummonerSpells(champName, build.spells, settings.flashSlot);
     if (res.success) anySuccess = true;
-    messages.push(res.success ? 'Czary OK' : 'Czary błąd');
+    messages.push(res.success ? (isEn ? 'Spells OK' : 'Czary OK') : (isEn ? 'Spells error' : 'Czary błąd'));
   }
   if (settings.autoImportItemSet) {
     const res = await lcuClient.importItemSet(championId, champName, build);
     if (res.success) anySuccess = true;
-    messages.push(res.success ? 'Build OK' : 'Build błąd');
+    messages.push(res.success ? (isEn ? 'Build OK' : 'Build OK') : (isEn ? 'Build error' : 'Build błąd'));
   }
 
   if (messages.length > 0) {
@@ -534,6 +550,7 @@ function registerIpcHandlers(): void {
 
     if (partial.language && partial.language !== prev.language) {
       await ddragon.load(updated.language, true);
+      rebuildTrayMenu();
     }
 
     broadcastSnapshot();
@@ -553,6 +570,7 @@ function registerIpcHandlers(): void {
       }
     }
     updateTabOverlayWindow();
+    rebuildTrayMenu();
     broadcastSnapshot();
   });
 

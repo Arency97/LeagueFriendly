@@ -10,6 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { ChampionBuild, ImportStatus, LiveGameGoldState, RoleKey, StaticGameData } from '../shared/types';
+import { AppLang, getTranslations } from '../shared/i18n';
 import { IconImg } from './IconImg';
 
 interface BuildPanelProps {
@@ -18,6 +19,7 @@ interface BuildPanelProps {
   flashSlot: 'D' | 'F';
   importStatus: ImportStatus | null;
   liveGold?: LiveGameGoldState | null;
+  language?: AppLang;
   compact?: boolean;
   loading?: boolean;
   onRefresh?: () => void;
@@ -55,17 +57,19 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
   flashSlot,
   importStatus,
   liveGold,
+  language = 'pl_PL',
   compact = false,
   loading = false,
   onRefresh,
   onImport,
 }) => {
+  const t = getTranslations(language);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   if (!build || !staticData) {
     return (
       <div className="lf-card rounded-xl p-8 flex items-center justify-center text-slate-400 text-sm">
-        Ładowanie buildu z u.gg i zasobów Data Dragon...
+        {t.build.loading}
       </div>
     );
   }
@@ -154,7 +158,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
               )}
               {build.matches > 0 && (
                 <div className="text-slate-400">
-                  {build.matches.toLocaleString('pl-PL')} gier
+                  {build.matches.toLocaleString(t.localeCode)} {t.build.games}
                 </div>
               )}
             </div>
@@ -167,7 +171,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
               onClick={onRefresh}
               disabled={loading}
               className="p-2 rounded-lg bg-obsidian-800 border border-obsidian-600 text-slate-300 hover:border-hextech-cyan/50 hover:text-hextech-cyan transition disabled:opacity-50"
-              title="Odśwież build z u.gg"
+              title={t.build.refreshTooltip}
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -178,7 +182,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-750 border border-obsidian-500 text-slate-200 hover:border-hextech-gold/60 hover:text-hextech-goldLight transition disabled:opacity-50"
           >
             <Sparkles className="w-3.5 h-3.5 text-hextech-gold" />
-            <span>Runy</span>
+            <span>{t.build.runes}</span>
           </button>
           <button
             onClick={() => void handleImport('spells')}
@@ -186,7 +190,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-750 border border-obsidian-500 text-slate-200 hover:border-hextech-cyan/60 hover:text-hextech-cyan transition disabled:opacity-50"
           >
             <Zap className="w-3.5 h-3.5 text-hextech-cyan" />
-            <span>Czary</span>
+            <span>{t.build.spells}</span>
           </button>
           <button
             onClick={() => void handleImport('items')}
@@ -194,7 +198,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-750 border border-obsidian-500 text-slate-200 hover:border-emerald-400/60 hover:text-emerald-300 transition disabled:opacity-50"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Sklep</span>
+            <span>{t.build.shop}</span>
           </button>
           <button
             onClick={() => void handleImport('all')}
@@ -202,7 +206,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-hextech-goldDark to-hextech-gold text-obsidian-950 hover:brightness-110 transition disabled:opacity-50 shadow-gold"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Importuj wszystko</span>
+            <span>{t.build.importAll}</span>
           </button>
         </div>
       </div>
@@ -222,7 +226,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
           )}
           <span>{importStatus.message}</span>
           <span className="ml-auto text-[10px] opacity-70">
-            Nazwa w kliencie: LeagueFriendly: {champName}
+            {t.build.clientNamePrefix} LeagueFriendly: {champName}
           </span>
         </div>
       )}
@@ -233,7 +237,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
         <div className={`lf-card rounded-xl p-4 ${compact ? 'lg:col-span-5' : 'xl:col-span-5'}`}>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-hextech-gold">
-              Runy — LeagueFriendly: {champName}
+              {t.build.runesHeader(champName)}
             </h3>
             <span className="text-[11px] text-slate-400">
               {primaryTree?.name} / {subTree?.name}
@@ -306,7 +310,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
               {/* Stat Shards */}
               <div className="bg-obsidian-900/60 rounded-lg px-2.5 py-2 border border-obsidian-600/50">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Odłamki statystyk
+                  {t.build.statShards}
                 </div>
                 <div className="flex items-center justify-between gap-1.5">
                   {build.statShardIds.map((shardId, idx) => {
@@ -342,11 +346,11 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             <div className="sm:col-span-3">
               <div className="flex items-center justify-between gap-1 mb-2">
                 <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Czary
+                  {t.build.spellsHeader}
                 </h3>
                 <div
                   className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
-                  title="Przełącz pozycję Błysku (Flash)"
+                  title={t.build.flashTooltip}
                 >
                   {(['D', 'F'] as const).map((key) => (
                     <button
@@ -385,7 +389,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
 
             <div className="sm:col-span-4">
               <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                Startowe przedmioty
+                {t.build.startingItems}
               </h3>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {build.startingItems.map((itemId, idx) => {
@@ -439,9 +443,9 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
           {/* Situational 4/5/6 */}
           <div className="lf-card rounded-xl p-4 grid grid-cols-3 gap-3">
             {[
-              { label: '4. przedmiot', opts: build.fourthItemOptions },
-              { label: '5. przedmiot', opts: build.fifthItemOptions },
-              { label: '6. przedmiot', opts: build.sixthItemOptions },
+              { label: t.build.item4, opts: build.fourthItemOptions },
+              { label: t.build.item5, opts: build.fifthItemOptions },
+              { label: t.build.item6, opts: build.sixthItemOptions },
             ].map((group) => (
               <div key={group.label}>
                 <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
@@ -489,7 +493,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                 <div className="flex items-center justify-between flex-wrap gap-2 mb-2.5">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Kolejność rozwijania umiejętności
+                      {t.build.skillOrderHeader}
                     </h3>
                     {isMatchingLive && nextSkill && (
                       <span
@@ -501,8 +505,8 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                       >
                         <span>
                           {hasUnspent
-                            ? `TERAZ DODAJ (Poz. ${spent + 1}):`
-                            : `Poz. ${level} • Następny (Poz. ${Math.min(18, level + 1)}):`}
+                            ? t.build.levelUpNow(spent + 1)
+                            : t.build.nextSkill(level, Math.min(18, level + 1))}
                         </span>
                         <span className={`px-1 rounded border ${SKILL_COLORS[nextSkill] || ''}`}>
                           {nextSkill}
@@ -542,7 +546,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
                               ? 'bg-obsidian-900/70 text-slate-600 border-obsidian-700/60 opacity-45'
                               : SKILL_COLORS[skill] || 'bg-obsidian-800 text-slate-300 border-obsidian-600'
                           }`}
-                          title={isDone ? 'Już rozwinięte' : isNext ? (hasUnspent ? 'Dodaj teraz!' : 'Następny poziom') : undefined}
+                          title={isDone ? t.build.alreadyLeveled : isNext ? (hasUnspent ? t.build.levelUpNowTitle : t.build.nextLevelTitle) : undefined}
                         >
                           {skill}
                         </div>
@@ -559,7 +563,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             <div className="lf-card rounded-xl p-3.5 flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
                 <Shield className="w-4 h-4 text-rose-400" />
-                <span>Trudne matchupy</span>
+                <span>{t.build.hardMatchups}</span>
               </div>
               <div className="flex items-center gap-3 flex-wrap">
                 {build.counters.map((c) => {

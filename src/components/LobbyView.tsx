@@ -11,12 +11,14 @@ import {
   Users,
 } from 'lucide-react';
 import { LiveGameGoldState, LobbyPlayer, LobbyState, RoleKey, StaticGameData } from '../shared/types';
+import { AppLang, getTranslations, localizePlaystyleTag } from '../shared/i18n';
 import { IconImg } from './IconImg';
 
 interface LobbyViewProps {
   lobby: LobbyState;
   liveGold: LiveGameGoldState;
   staticData: StaticGameData | null;
+  language?: AppLang;
   compact?: boolean;
   onInspectChampion?: (championId: number, role: RoleKey) => void;
 }
@@ -69,9 +71,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   lobby,
   liveGold,
   staticData,
+  language = 'pl_PL',
   compact = false,
   onInspectChampion,
 }) => {
+  const t = getTranslations(language);
   const [swapPending, setSwapPending] = useState<{ team: 'blue' | 'red'; idx: number } | null>(null);
 
   const handleSwapClick = (e: React.MouseEvent, team: 'blue' | 'red', idx: number) => {
@@ -127,7 +131,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               type="button"
               onClick={(e) => handleMove(e, p.team, idx, -1, teamLen)}
               disabled={idx === 0}
-              title="Przesuń wyżej"
+              title={t.lobby.moveUp}
               className="p-0.5 rounded text-slate-500 hover:text-hextech-cyan disabled:opacity-20 transition"
             >
               <ArrowUp className="w-2.5 h-2.5" />
@@ -135,7 +139,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <button
               type="button"
               onClick={(e) => handleSwapClick(e, p.team, idx)}
-              title="Kliknij, aby zamienić liniami z innym graczem w tej drużynie"
+              title={t.lobby.swapTooltip}
               className={`p-0.5 rounded transition ${
                 isSwapSelected
                   ? 'bg-hextech-cyan text-obsidian-950'
@@ -148,7 +152,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               type="button"
               onClick={(e) => handleMove(e, p.team, idx, 1, teamLen)}
               disabled={idx === teamLen - 1}
-              title="Przesuń niżej"
+              title={t.lobby.moveDown}
               className="p-0.5 rounded text-slate-500 hover:text-hextech-cyan disabled:opacity-20 transition"
             >
               <ArrowDown className="w-2.5 h-2.5" />
@@ -207,7 +211,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       </span>
                     )}
                     {p.avgCsPerMin > 0 && <span>{p.avgCsPerMin.toFixed(1)} CS/m</span>}
-                    {p.avgVisionPerMin > 0 && <span>{p.avgVisionPerMin.toFixed(1)} Wiz/m</span>}
+                    {p.avgVisionPerMin > 0 && (
+                      <span>
+                        {p.avgVisionPerMin.toFixed(1)} {t.lobby.visionShort}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -216,11 +224,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <div className="flex flex-col items-end shrink-0 gap-0.5">
                 {p.isHiddenRanked ? (
                   <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border text-slate-400 border-obsidian-500 bg-obsidian-900">
-                    <Lock className="w-2.5 h-2.5" /> Ukryty
+                    <Lock className="w-2.5 h-2.5" /> {t.lobby.hidden}
                   </span>
                 ) : (
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${tierClass}`}>
-                    {p.tier === 'UNRANKED' ? 'Unranked' : `${p.tier} ${p.division}`}
+                    {p.tier === 'UNRANKED' ? t.lobby.unranked : `${p.tier} ${p.division}`}
                   </span>
                 )}
                 {!p.isHiddenRanked && p.summonerLevel > 0 && (
@@ -232,11 +240,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     }`}
                     title={
                       isLowLevelSmurf
-                        ? 'Konto o niskim poziomie (możliwy smurf / nowe konto)'
-                        : `Poziom konta: ${p.summonerLevel}`
+                        ? t.lobby.lowLevelTooltip
+                        : t.lobby.accountLevelTooltip(p.summonerLevel)
                     }
                   >
-                    Poz. {p.summonerLevel}
+                    {t.lobby.levelShort} {p.summonerLevel}
                   </span>
                 )}
               </div>
@@ -244,15 +252,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
             {p.playstyleTags.length > 0 && (
               <div className={`flex items-center gap-1 flex-wrap ${compact ? 'mt-1' : 'mt-1.5'}`}>
-                {p.playstyleTags.map((tag) => (
-                  <span
-                    key={tag.id}
-                    title={tag.detail}
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${TAG_TONE[tag.tone] || TAG_TONE.neutral}`}
-                  >
-                    {tag.label}
-                  </span>
-                ))}
+                {p.playstyleTags.map((rawTag) => {
+                  const tag = localizePlaystyleTag(rawTag, language);
+                  return (
+                    <span
+                      key={tag.id}
+                      title={tag.detail}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${TAG_TONE[tag.tone] || TAG_TONE.neutral}`}
+                    >
+                      {tag.label}
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -276,7 +287,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="flex items-center gap-2">
               <Coins className="w-4 h-4 text-hextech-gold" />
               <h2 className="text-sm font-extrabold text-hextech-goldLight">
-                Podsumowanie złota z przedmiotów (na żywo)
+                {t.lobby.liveGoldTitle}
               </h2>
               <span className="px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-600 text-[10px] font-bold text-slate-300 tabular-nums">
                 {fmtTime(liveGold.gameTime)}
@@ -363,8 +374,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
         <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
           <ShieldAlert className="w-4 h-4 shrink-0" />
           <span>
-            <strong>Tryb rankingowy (Solo/Duo):</strong> Riot Games ukrywa tożsamość graczy w ekranie wyboru bohaterów.
-            LeagueFriendly w pełni respektuje tę zasadę i nie próbuje jej omijać. Statystyki i style gry są widoczne w trybach Normal i ARAM oraz po starcie gry.
+            <strong>{t.lobby.rankedBannerTitle}</strong> {t.lobby.rankedBannerBody}
           </span>
         </div>
       )}
@@ -373,10 +383,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       {!hasLobby ? (
         <div className="lf-card rounded-xl p-10 text-center space-y-3">
           <Users className="w-10 h-10 text-hextech-gold/70 mx-auto" />
-          <h3 className="text-base font-bold text-slate-100">Czekam na lobby lub grę League of Legends</h3>
+          <h3 className="text-base font-bold text-slate-100">{t.lobby.emptyTitle}</h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Uruchom klienta LoL i wejdź do wyboru bohaterów (Normal/ARAM), aby zobaczyć rangi i style gry, albo włącz
-            <strong> Tryb Demo</strong> na górnym pasku, żeby przetestować wszystkie funkcje od razu.
+            {t.lobby.emptyBodyPrefix}
+            <strong>{t.lobby.emptyBodyDemo}</strong>
+            {t.lobby.emptyBodySuffix}
           </p>
         </div>
       ) : (
@@ -385,11 +396,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="flex items-center gap-2">
               <Swords className="w-4 h-4 text-hextech-cyan" />
               <h2 className="text-sm font-bold text-slate-100">
-                {lobby.queueName || 'Wybór bohaterów'}
+                {lobby.queueName || t.lobby.defaultQueue}
               </h2>
               {swapPending && (
                 <span className="text-[10px] font-bold text-hextech-cyan bg-hextech-cyan/15 border border-hextech-cyan/50 px-2 py-0.5 rounded-full">
-                  Wybierz drugiego gracza z tej samej drużyny, aby zamienić linie
+                  {t.lobby.swapPrompt}
                 </span>
               )}
             </div>
@@ -401,18 +412,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   setSwapPending(null);
                   void window.leagueFriendly.resetLaneOrder();
                 }}
-                title="Przywróć domyślny układ linii TOP → JGL → MID → ADC → SUP"
+                title={t.lobby.resetOrderTooltip}
                 className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-obsidian-800 border border-obsidian-600 text-slate-300 hover:border-hextech-gold/50 hover:text-hextech-goldLight transition"
               >
                 <RotateCcw className="w-3 h-3" />
-                <span>Resetuj układ</span>
+                <span>{t.lobby.resetOrder}</span>
               </button>
 
               {(lobby.bansBlue.length > 0 || lobby.bansRed.length > 0) && (
                 <div className="flex items-center gap-3 text-[10px] text-slate-400">
                   {lobby.bansBlue.length > 0 && (
                     <div className="flex items-center gap-1">
-                      <span>Bany niebiescy:</span>
+                      <span>{t.lobby.bansBlue}</span>
                       {lobby.bansBlue.map((id, i) => (
                         <IconImg
                           key={i}
@@ -426,7 +437,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   )}
                   {lobby.bansRed.length > 0 && (
                     <div className="flex items-center gap-1">
-                      <span>Czerwoni:</span>
+                      <span>{t.lobby.bansRed}</span>
                       {lobby.bansRed.map((id, i) => (
                         <IconImg
                           key={i}
@@ -446,13 +457,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           <div className={`grid gap-2.5 ${compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2'}`}>
             <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300 px-1">
-                Twoja drużyna ({lobby.allies.length})
+                {t.lobby.allies} ({lobby.allies.length})
               </div>
               {lobby.allies.map((p, i) => renderPlayerCard(p, i, lobby.allies.length))}
             </div>
             <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300 px-1">
-                Przeciwnicy ({lobby.enemies.length})
+                {t.lobby.enemies} ({lobby.enemies.length})
               </div>
               {lobby.enemies.map((p, i) => renderPlayerCard(p, i, lobby.enemies.length))}
             </div>

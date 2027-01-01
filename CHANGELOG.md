@@ -12,6 +12,16 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.0] — 2027-01-01
+
+### Dodano
+- **Pełna dwujęzyczność `PL / EN`** (przygotowanie pod akceptację Riot Games):
+  - Szybki przełącznik **`PL | EN`** jednym kliknięciem na górnym pasku oraz w **Ustawieniach** (Polski domyślnie).
+  - Przetłumaczony cały interfejs (nawigacja, lobby, nakładka `Ctrl + Z`, pasek `StickyMatchBar`, meta, buildy, ekran po grze, ustawienia, baner podglądu `Tab`, menu w zasobniku systemowym tray).
+  - Dynamiczne tłumaczenie tagów stylu gry (*Maszyna do farmy* ↔ *CS Machine*, *Mistrz wizji* ↔ *Vision Master*, *Często ginie* ↔ *High Deaths* itd.) oraz **Data Dragon** (`pl_PL` ↔ `en_US`, włącznie z nazwami odłamków statystyk).
+
+---
+
 ## [1.2.0] — 2027-01-01
 
 ### Dodano

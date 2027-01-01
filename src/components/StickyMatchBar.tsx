@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { AppSnapshot, ChampionBuild, RoleKey, StaticGameData } from '../shared/types';
+import { getTranslations } from '../shared/i18n';
 import { IconImg } from './IconImg';
 
 interface StickyMatchBarProps {
@@ -78,6 +79,7 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
 
   if (!build || !staticData || !isInMatchOrDemo) return null;
 
+  const t = getTranslations(snapshot.settings.language);
   const champ = staticData.champions[build.championId];
   const champName = champ?.name || `#${build.championId}`;
   const finalItems = computeFinalBuildItems(build);
@@ -104,7 +106,7 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
       <button
         type="button"
         onClick={() => onOpenBuild?.(build.championId, build.role)}
-        title={`Pokaż pełny build dla ${champName}`}
+        title={t.stickyBar.openBuildTooltip(champName)}
         className="flex items-center gap-2 shrink-0 hover:opacity-90 transition text-left"
       >
         <div className="relative">
@@ -130,7 +132,7 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
       <div className="flex items-center gap-1.5 flex-wrap justify-center">
         <div className="flex items-center gap-1 mr-1">
           <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-            Build
+            {t.stickyBar.build}
           </span>
           <span className="px-1 rounded bg-hextech-gold/15 border border-hextech-gold/40 text-[9px] font-extrabold text-hextech-gold">
             {finalItems.length}
@@ -150,7 +152,7 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
                     owned ? 'border-emerald-400 ring-1 ring-emerald-400/60' : 'border-obsidian-500'
                   }`}
                   title={`${idx + 1}. ${item?.name || itemId} (${item?.goldTotal || 0}g)${
-                    owned ? ' — w ekwipunku' : ''
+                    owned ? ` — ${t.stickyBar.inInventory}` : ''
                   }`}
                 />
                 {owned && (
@@ -170,7 +172,7 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
       {/* Right: Skill Max Order (Q › W › E only) */}
       <div className="flex items-center gap-1 shrink-0">
         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-          Max
+          {t.stickyBar.max}
         </span>
         {maxLetters.map((k, idx) => (
           <React.Fragment key={`${k}-${idx}`}>
