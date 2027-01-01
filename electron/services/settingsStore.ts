@@ -52,6 +52,8 @@ export class SettingsStore {
     this.settings = {
       ...this.settings,
       ...partial,
+      overlayWidth: Math.max(760, Math.min(1920, Math.round(partial.overlayWidth ?? this.settings.overlayWidth))),
+      overlayHeight: Math.max(520, Math.min(1200, Math.round(partial.overlayHeight ?? this.settings.overlayHeight))),
       tabOverlayOffsetY: Math.max(-150, Math.min(150, partial.tabOverlayOffsetY ?? this.settings.tabOverlayOffsetY)),
       tabOverlayScale: Math.max(0.7, Math.min(1.4, partial.tabOverlayScale ?? this.settings.tabOverlayScale)),
       tabOverlayRowGap: Math.max(5.5, Math.min(8.5, partial.tabOverlayRowGap ?? this.settings.tabOverlayRowGap)),

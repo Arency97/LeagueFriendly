@@ -77,18 +77,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             onInspectChampion(p.championId, (p.assignedPosition || 'mid') as RoleKey);
           }
         }}
-        className={`rounded-xl p-2.5 border transition cursor-pointer ${
+        className={`rounded-xl ${compact ? 'p-2' : 'p-2.5'} border transition cursor-pointer ${
           p.isLocalPlayer
             ? 'bg-hextech-gold/10 border-hextech-gold/55'
             : 'bg-obsidian-800/80 border-obsidian-600/60 hover:border-obsidian-500'
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className={`flex items-center ${compact ? 'gap-2' : 'gap-2.5'}`}>
           <div className="relative shrink-0">
             <IconImg
               src={champ?.iconUrl}
               alt={champ?.name || 'Postać'}
-              className={compact ? 'w-10 h-10' : 'w-11 h-11'}
+              className={compact ? 'w-9 h-9' : 'w-11 h-11'}
               rounded="rounded-lg border border-obsidian-500"
               fallbackText={p.assignedPosition || '?'}
             />
@@ -143,7 +143,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             )}
 
             {p.playstyleTags.length > 0 && (
-              <div className="flex items-center gap-1 flex-wrap mt-1.5">
+              <div className={`flex items-center gap-1 flex-wrap ${compact ? 'mt-1' : 'mt-1.5'}`}>
                 {p.playstyleTags.map((tag) => (
                   <span
                     key={tag.id}
@@ -166,10 +166,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const bluePct = (liveGold.blueTotalGold / totalCombined) * 100;
 
   return (
-    <div className="space-y-4">
+    <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
       {/* Live Item Gold Summary */}
       {liveGold.isActive && (
-        <div className="lf-card-gold rounded-xl p-4 space-y-3">
+        <div className={`lf-card-gold rounded-xl ${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <Coins className="w-4 h-4 text-hextech-gold" />
@@ -317,14 +317,14 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             )}
           </div>
 
-          <div className={`grid gap-3 ${compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2'}`}>
-            <div className="space-y-2">
+          <div className={`grid gap-2.5 ${compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2'}`}>
+            <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300 px-1">
                 Twoja drużyna ({lobby.allies.length})
               </div>
               {lobby.allies.map(renderPlayerCard)}
             </div>
-            <div className="space-y-2">
+            <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300 px-1">
                 Przeciwnicy ({lobby.enemies.length})
               </div>

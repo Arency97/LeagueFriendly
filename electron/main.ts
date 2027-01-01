@@ -71,6 +71,8 @@ let importStatus: ImportStatus | null = null;
 let tabOverlayState: TabOverlayState = { visible: false, preview: false, rect: null };
 let previewTimer: NodeJS.Timeout | null = null;
 let registeredHotkey = '';
+let lastOverlayToggleAt = 0;
+let resizeSaveTimer: NodeJS.Timeout | null = null;
 let snapshotThrottle: NodeJS.Timeout | null = null;
 
 function getWindowUrl(windowName: 'main' | 'overlay' | 'tab-gold'): string {
@@ -128,7 +130,11 @@ function applyOverlayHotkey(): void {
     registeredHotkey = '';
   }
 
-  if (!settings.overlayEnabled || !settings.overlayHotkey) return;
+  if (!settings.overlayEnabled || !settings.overlayHotkey) {
+    tabTracker?.setHotkey('');
+    return;
+  }
+  tabTracker?.setHotkey(settings.overlayHotkey);
   try {
     const ok = globalShortcut.register(settings.overlayHotkey, () => {
       toggleOverlayWindow();
@@ -141,22 +147,43 @@ function applyOverlayHotkey(): void {
   }
 }
 
-function toggleOverlayWindow(forceVisible?: boolean): void {
+function toggleOverlayWindow(
+  forceVisible?: boolean,
+  targetPhysicalRect?: { x: number; y: number; width: number; height: number } | null
+): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return;
   const settings = settingsStore.getSettings();
   if (!settings.overlayEnabled && forceVisible !== false) return;
 
+  // Debounce so globalShortcut + Win32 hardware GetAsyncKeyState never double-toggle
+  if (forceVisible === undefined) {
+    const now = Date.now();
+    if (now - lastOverlayToggleAt < 350) return;
+    lastOverlayToggleAt = now;
+  }
+
   const target = forceVisible !== undefined ? forceVisible : !overlayWindow.isVisible();
   if (target) {
-    const display = screen.getPrimaryDisplay();
-    const { x, y, width, height } = display.workArea;
+    let area = screen.getPrimaryDisplay().workArea;
+    if (targetPhysicalRect) {
+      const dip = screen.screenToDipRect(overlayWindow, targetPhysicalRect);
+      area = screen.getDisplayMatching(dip).workArea;
+    } else {
+      const cursor = screen.getCursorScreenPoint();
+      area = screen.getDisplayNearestPoint(cursor).workArea;
+    }
+    const w = Math.min(Math.max(760, settings.overlayWidth || 1080), area.width - 16);
+    const h = Math.min(Math.max(520, settings.overlayHeight || 820), area.height - 16);
     overlayWindow.setBounds({
-      x: Math.round(x + (width - 980) / 2),
-      y: Math.round(y + (height - 640) / 2),
-      width: 980,
-      height: 640,
+      x: Math.round(area.x + (area.width - w) / 2),
+      y: Math.round(area.y + (area.height - h) / 2),
+      width: Math.round(w),
+      height: Math.round(h),
     });
+    overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    overlayWindow.setAlwaysOnTop(true, 'screen-saver', 1);
     overlayWindow.show();
+    overlayWindow.moveTop();
     overlayWindow.focus();
   } else {
     overlayWindow.hide();
@@ -235,13 +262,15 @@ function createWindows(): void {
   });
 
   overlayWindow = new BrowserWindow({
-    width: 980,
-    height: 640,
+    width: settings.overlayWidth || 1080,
+    height: settings.overlayHeight || 820,
+    minWidth: 760,
+    minHeight: 520,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
     skipTaskbar: true,
-    resizable: false,
+    resizable: true,
     show: false,
     backgroundColor: '#00000000',
     webPreferences: {
@@ -250,10 +279,20 @@ function createWindows(): void {
       nodeIntegration: false,
     },
   });
-  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlayWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   void overlayWindow.loadURL(getWindowUrl('overlay'));
   overlayWindow.on('hide', () => broadcastSnapshot());
   overlayWindow.on('show', () => broadcastSnapshot());
+  overlayWindow.on('resized', () => {
+    if (resizeSaveTimer) clearTimeout(resizeSaveTimer);
+    resizeSaveTimer = setTimeout(() => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      const [width, height] = overlayWindow.getSize();
+      settingsStore.updateSettings({ overlayWidth: width, overlayHeight: height });
+      broadcastSnapshot();
+    }, 250);
+  });
 
   tabGoldWindow = new BrowserWindow({
     width: 1920,
@@ -399,6 +438,23 @@ function registerIpcHandlers(): void {
       }
     }
 
+    if (
+      (partial.overlayWidth !== undefined || partial.overlayHeight !== undefined) &&
+      overlayWindow &&
+      !overlayWindow.isDestroyed()
+    ) {
+      const b = overlayWindow.getBounds();
+      const area = screen.getDisplayMatching(b).workArea;
+      const w = Math.min(updated.overlayWidth, area.width - 16);
+      const h = Math.min(updated.overlayHeight, area.height - 16);
+      overlayWindow.setBounds({
+        x: Math.round(area.x + (area.width - w) / 2),
+        y: Math.round(area.y + (area.height - h) / 2),
+        width: Math.round(w),
+        height: Math.round(h),
+      });
+    }
+
     if (partial.enableTabGoldOverlay !== undefined) {
       updateTabOverlayWindow();
     }
@@ -441,6 +497,23 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('lf:toggleOverlay', (_ev, visible?: boolean) => {
     toggleOverlayWindow(visible);
+  });
+
+  ipcMain.handle('lf:resizeOverlay', (_ev, width: number, height: number) => {
+    const updated = settingsStore.updateSettings({
+      overlayWidth: Math.round(width),
+      overlayHeight: Math.round(height),
+    });
+    if (overlayWindow && !overlayWindow.isDestroyed()) {
+      const cur = overlayWindow.getBounds();
+      overlayWindow.setBounds({
+        x: cur.x,
+        y: cur.y,
+        width: updated.overlayWidth,
+        height: updated.overlayHeight,
+      });
+    }
+    broadcastSnapshot();
   });
 
   ipcMain.handle('lf:previewTabOverlay', (_ev, durationMs?: number) => {
@@ -539,21 +612,28 @@ if (!gotLock) {
       broadcastSnapshot();
     });
 
-    tabTracker = new TabTracker((ev) => {
-      if (tabOverlayState.preview) return; // Don't clobber active settings preview
-      tabOverlayState = { visible: ev.visible, preview: false, rect: ev.rect };
-      updateTabOverlayWindow();
-      broadcastSnapshot();
-    });
+    tabTracker = new TabTracker(
+      (ev) => {
+        if (tabOverlayState.preview) return; // Don't clobber active settings preview
+        const settings = settingsStore.getSettings();
+        const effectiveLive = settings.demoMode ? true : liveGoldState.isActive;
+        if (!effectiveLive && ev.visible) return;
+        tabOverlayState = { visible: ev.visible, preview: false, rect: ev.rect };
+        updateTabOverlayWindow();
+        broadcastSnapshot();
+      },
+      (hk) => {
+        if (!settingsStore.getSettings().overlayEnabled) return;
+        toggleOverlayWindow(undefined, hk.isLol ? hk.rect : null);
+      }
+    );
 
     lcuClient = new LcuClientService(ddragon, riotApi, {
       onStatusChange: (status) => {
         if (status.phase === 'InProgress') {
           livePoller.start();
-          tabTracker.start();
         } else {
           livePoller.stop();
-          tabTracker.stop();
         }
         broadcastSnapshot();
       },
@@ -577,6 +657,8 @@ if (!gotLock) {
     createWindows();
     createTray();
     applyOverlayHotkey();
+    tabTracker.setHotkey(initialSettings.overlayHotkey);
+    tabTracker.start();
     lcuClient.start();
 
     // Load Data Dragon & initial Ahri build asynchronously so window shows immediately

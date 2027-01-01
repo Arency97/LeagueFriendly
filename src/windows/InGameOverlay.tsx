@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, Users, Sparkles, Flame } from 'lucide-react';
 import { AppSnapshot, RoleKey, StaticGameData } from '../shared/types';
 import { LobbyView } from '../components/LobbyView';
@@ -12,8 +12,22 @@ interface InGameOverlayProps {
 
 type OverlayTab = 'lobby' | 'build' | 'meta';
 
+const SIZE_PRESETS: { label: string; width: number; height: number }[] = [
+  { label: 'S', width: 900, height: 640 },
+  { label: 'M', width: 1080, height: 820 },
+  { label: 'L', width: 1280, height: 920 },
+];
+
 export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticData }) => {
   const [tab, setTab] = useState<OverlayTab>('lobby');
+  const resizeState = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    startW: number;
+    startH: number;
+    raf: number;
+  }>({ active: false, startX: 0, startY: 0, startW: 1080, startH: 820, raf: 0 });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -25,12 +39,36 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!resizeState.current.active) return;
+      const st = resizeState.current;
+      const nextW = Math.max(760, Math.min(1920, Math.round(st.startW + (e.screenX - st.startX))));
+      const nextH = Math.max(520, Math.min(1200, Math.round(st.startH + (e.screenY - st.startY))));
+      if (st.raf) cancelAnimationFrame(st.raf);
+      st.raf = requestAnimationFrame(() => {
+        void window.leagueFriendly.resizeOverlay(nextW, nextH);
+      });
+    };
+    const onUp = () => {
+      resizeState.current.active = false;
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
   if (!snapshot) return null;
 
   const hotkeyLabel = (snapshot.settings.overlayHotkey || 'CommandOrControl+Z').replace(
     'CommandOrControl',
     'Ctrl'
   );
+  const curW = snapshot.settings.overlayWidth || 1080;
+  const curH = snapshot.settings.overlayHeight || 820;
 
   const handleImport = async (
     type: 'all' | 'runes' | 'spells' | 'items',
@@ -43,14 +81,26 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
     else await window.leagueFriendly.importItemSet(championId, role);
   };
 
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    resizeState.current = {
+      active: true,
+      startX: e.screenX,
+      startY: e.screenY,
+      startW: window.outerWidth || curW,
+      startH: window.outerHeight || curH,
+      raf: 0,
+    };
+  };
+
   return (
-    <div className="h-screen w-screen p-2 bg-transparent">
-      <div className="h-full w-full lf-glass rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div className="h-screen w-screen p-1.5 bg-transparent">
+      <div className="h-full w-full lf-glass rounded-2xl shadow-2xl flex flex-col overflow-hidden relative">
         {/* Draggable header */}
-        <header className="h-11 px-4 border-b border-obsidian-600/70 flex items-center justify-between drag-region shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-extrabold tracking-wide text-hextech-goldLight">
-              LeagueFriendly Overlay
+        <header className="h-10 px-3.5 border-b border-obsidian-600/70 flex items-center justify-between drag-region shrink-0 gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-xs font-extrabold tracking-wide text-hextech-goldLight shrink-0">
+              LeagueFriendly
             </span>
             <div className="flex items-center gap-1 no-drag">
               {[
@@ -61,7 +111,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border whitespace-nowrap ${
                     tab === item.id
                       ? 'bg-hextech-cyan/20 border-hextech-cyan/60 text-hextech-cyan'
                       : 'bg-obsidian-800/60 border-transparent text-slate-400 hover:text-slate-100'
@@ -74,20 +124,65 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             </div>
           </div>
 
-          <div className="flex items-center gap-2 no-drag">
-            <span className="text-[10px] text-slate-400 px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-600">
-              {hotkeyLabel} / ESC — ukryj
+          <div className="flex items-center gap-2 no-drag shrink-0">
+            {/* Quick Flash D/F Toggle */}
+            <div
+              className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
+              title="Przełącz Flash (D / F)"
+            >
+              <span className="text-[9px] text-slate-400 px-1 font-semibold">F</span>
+              {(['D', 'F'] as const).map((key) => (
+                <button
+                  key={key}
+                  onClick={() => void window.leagueFriendly.updateSettings({ flashSlot: key })}
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold transition ${
+                    snapshot.settings.flashSlot === key
+                      ? 'bg-hextech-gold text-obsidian-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {key}
+                </button>
+              ))}
+            </div>
+
+            {/* Quick Size Presets S / M / L */}
+            <div
+              className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
+              title="Szybka zmiana rozmiaru nakładki"
+            >
+              {SIZE_PRESETS.map((p) => {
+                const active = Math.abs(curW - p.width) < 30 && Math.abs(curH - p.height) < 30;
+                return (
+                  <button
+                    key={p.label}
+                    onClick={() => void window.leagueFriendly.resizeOverlay(p.width, p.height)}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold transition ${
+                      active
+                        ? 'bg-hextech-cyan/25 text-hextech-cyan border border-hextech-cyan/50'
+                        : 'text-slate-400 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="text-[10px] text-slate-400 px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-600 hidden sm:inline">
+              {hotkeyLabel} / ESC
             </span>
             <button
               onClick={() => void window.leagueFriendly.toggleOverlay(false)}
               className="p-1 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition"
+              title="Ukryj nakładkę"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-3">
           {tab === 'lobby' && (
             <LobbyView
               lobby={snapshot.lobby}
@@ -124,6 +219,17 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               onImport={handleImport}
             />
           )}
+        </div>
+
+        {/* Bottom-right drag resize grip */}
+        <div
+          onMouseDown={startResize}
+          title="Przeciągnij, aby zmienić rozmiar nakładki"
+          className="no-drag absolute bottom-1 right-1 w-4 h-4 cursor-nwse-resize flex items-end justify-end p-0.5 opacity-60 hover:opacity-100 transition"
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M9 1L1 9M9 5L5 9" stroke="#C8AA6E" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
         </div>
       </div>
     </div>

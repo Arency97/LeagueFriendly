@@ -615,10 +615,57 @@ export class LcuClientService {
               });
             };
 
-            // Emit immediately so all 10 cards appear on screen without waiting
+            // Resolve real Riot IDs (gameName#tagLine) before emitting so cards never show "Gracz 1..10"
+            const allPlayers = [...allies, ...enemies];
+            await Promise.all(
+              allPlayers.map(async (p) => {
+                const isPlaceholder = !p.displayName || /^Gracz\s+\d+$/i.test(p.displayName);
+                if (!isPlaceholder) return;
+                if (p.puuid) {
+                  try {
+                    const s = await this.request<any>('GET', `/lol-summoner/v2/summoners/puuid/${p.puuid}`);
+                    if (s?.gameName) {
+                      p.displayName = String(s.gameName);
+                      p.tagLine = String(s.tagLine || p.tagLine || '');
+                      return;
+                    }
+                    if (s?.displayName) {
+                      p.displayName = String(s.displayName);
+                      return;
+                    }
+                  } catch {
+                    // Try summonerId or Riot API below
+                  }
+                }
+                if (p.summonerId > 0) {
+                  try {
+                    const s = await this.request<any>('GET', `/lol-summoner/v1/summoners/${p.summonerId}`);
+                    if (s?.gameName) {
+                      p.displayName = String(s.gameName);
+                      p.tagLine = String(s.tagLine || p.tagLine || '');
+                      return;
+                    }
+                    if (s?.displayName) {
+                      p.displayName = String(s.displayName);
+                      return;
+                    }
+                  } catch {
+                    // Try Riot API below
+                  }
+                }
+                if (p.puuid && this.riotApi.isConfigured()) {
+                  const acc = await this.riotApi.getAccountByPuuid(p.puuid);
+                  if (acc?.gameName) {
+                    p.displayName = acc.gameName;
+                    p.tagLine = acc.tagLine || '';
+                  }
+                }
+              })
+            );
+
+            // Emit immediately with real Riot IDs so all 10 cards appear cleanly right away
             emit();
 
-            const allPlayers = [...allies, ...enemies];
             let hasPuuids = 0;
             for (const p of allPlayers) {
               if (!p.puuid) continue;

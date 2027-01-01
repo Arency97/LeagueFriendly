@@ -112,6 +112,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdate }
             ))}
           </select>
         </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-obsidian-600/50">
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-300 font-semibold">Szerokość nakładki</span>
+              <span className="text-hextech-cyan tabular-nums font-bold">{settings.overlayWidth || 1080} px</span>
+            </div>
+            <input
+              type="range"
+              min={760}
+              max={1600}
+              step={10}
+              value={settings.overlayWidth || 1080}
+              onChange={(e) => void onUpdate({ overlayWidth: Number(e.target.value) })}
+              className="w-full accent-[#0AC8B9]"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between text-xs mb-1">
+              <span className="text-slate-300 font-semibold">Wysokość nakładki</span>
+              <span className="text-hextech-cyan tabular-nums font-bold">{settings.overlayHeight || 820} px</span>
+            </div>
+            <input
+              type="range"
+              min={540}
+              max={1100}
+              step={10}
+              value={settings.overlayHeight || 820}
+              onChange={(e) => void onUpdate({ overlayHeight: Number(e.target.value) })}
+              className="w-full accent-[#0AC8B9]"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Tab Gold Overlay */}

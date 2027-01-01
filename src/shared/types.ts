@@ -16,6 +16,8 @@ export interface AppSettings {
   showDesktopApp: boolean;
   overlayEnabled: boolean;
   overlayHotkey: string;
+  overlayWidth: number;
+  overlayHeight: number;
   enableTabGoldOverlay: boolean;
   tabOverlayOffsetY: number;
   tabOverlayScale: number;
@@ -34,6 +36,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showDesktopApp: true,
   overlayEnabled: true,
   overlayHotkey: 'CommandOrControl+Z',
+  overlayWidth: 1080,
+  overlayHeight: 820,
   enableTabGoldOverlay: true,
   tabOverlayOffsetY: 0,
   tabOverlayScale: 1,
@@ -331,6 +335,7 @@ export interface LeagueFriendlyBridge {
   updateSettings: (partial: Partial<AppSettings>) => Promise<AppSettings>;
   toggleDemoMode: (enabled: boolean) => Promise<void>;
   toggleOverlay: (visible?: boolean) => Promise<void>;
+  resizeOverlay: (width: number, height: number) => Promise<void>;
   previewTabOverlay: (durationMs?: number) => Promise<void>;
   getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<ChampionBuild>;
   getMetaTierList: (role: RoleKey, forceRefresh?: boolean) => Promise<MetaTierEntry[]>;

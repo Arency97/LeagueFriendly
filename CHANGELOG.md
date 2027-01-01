@@ -12,6 +12,19 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.0.1] — 2027-01-01
+
+### Dodano
+- Pełne dostosowywanie wielkości nakładki **`Ctrl + Z`**: szybkie presety **`S` / `M` / `L`** w nagłówku nakładki, uchwyt do przeciągania w prawym dolnym rogu oraz suwaki **Szerokość** i **Wysokość nakładki** w Ustawieniach (rozmiar zapisuje się automatycznie).
+- Szybki przełącznik **`Flash [D] [F]`** bezpośrednio na górnym pasku nakładki `Ctrl + Z`.
+
+### Poprawiono
+- **`Ctrl + Z` działa teraz zawsze i wszędzie** — niezależnie od tego, czy okno aplikacji na drugim ekranie jest pod spodem, zminimalizowane czy ukryte do traya. Połączono sprzętowy nasłuch Win32 (`GetAsyncKeyState`, działa nawet gdy gra przechwytuje skróty) z `globalShortcut` (debounce `350 ms`) i podniesiono priorytet okna (`screen-saver`, `moveTop`, wyśrodkowanie na monitorze z grą).
+- Domyślny rozmiar nakładki zwiększono do **`1080×820`** i zagęszczono karty 5v5 w trybie `compact`, dzięki czemu wszyscy 10 graczy + podsumowanie złota mieszczą się **bez scrollowania**.
+- Rozwiązywanie prawdziwych **Riot ID (`Nick#Tag`)** dla wszystkich graczy podczas scoutingu w trakcie gry (zamiast `Gracz 1..10`).
+
+---
+
 ## [1.0.0] — 2027-01-01
 
 Pierwsze pełne wydanie **LeagueFriendly** — zgodne z zasadami Riot Games.

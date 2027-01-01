@@ -1,6 +1,6 @@
 {
   "name": "leaguefriendly",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "LeagueFriendly — nakładka i aplikacja towarzysząca do League of Legends zgodna z zasadami Riot Games.",
   "main": "dist-electron/electron/main.js",
   "scripts": {

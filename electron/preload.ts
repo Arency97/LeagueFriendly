@@ -7,6 +7,7 @@ const bridge: LeagueFriendlyBridge = {
   updateSettings: (partial: Partial<AppSettings>) => ipcRenderer.invoke('lf:updateSettings', partial),
   toggleDemoMode: (enabled: boolean) => ipcRenderer.invoke('lf:toggleDemoMode', enabled),
   toggleOverlay: (visible?: boolean) => ipcRenderer.invoke('lf:toggleOverlay', visible),
+  resizeOverlay: (width: number, height: number) => ipcRenderer.invoke('lf:resizeOverlay', width, height),
   previewTabOverlay: (durationMs?: number) => ipcRenderer.invoke('lf:previewTabOverlay', durationMs),
   getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) =>
     ipcRenderer.invoke('lf:getChampionBuild', championId, role, forceRefresh),
