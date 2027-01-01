@@ -30,6 +30,7 @@ export interface AppSettings {
   riotApiKey: string;
   riotRegion: string;
   language: 'pl_PL' | 'en_US';
+  demoMode: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -49,6 +50,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   riotApiKey: '',
   riotRegion: 'EUN1',
   language: 'pl_PL',
+  demoMode: false,
 };
 
 export interface ChampionStatic {
@@ -164,7 +166,7 @@ export interface LobbyState {
   enemies: LobbyPlayer[];
   bansBlue: number[];
   bansRed: number[];
-  source: 'lcu' | 'none';
+  source: 'lcu' | 'demo' | 'none';
 }
 
 export interface BuildItemOption {
@@ -266,7 +268,7 @@ export interface LiveGameGoldState {
   activePlayerAbilities: { Q: number; W: number; E: number; R: number };
   activePlayerSpentSkillPoints: number;
   activePlayerHasHiddenQuestTier2Boots?: boolean;
-  source: 'liveclient' | 'none';
+  source: 'liveclient' | 'demo' | 'none';
 }
 
 export interface TabOverlayState {
@@ -305,7 +307,7 @@ export interface AfterGameSummary {
   blueKills: number;
   redKills: number;
   players: AfterGamePlayer[];
-  source: 'lcu';
+  source: 'lcu' | 'demo';
 }
 
 export interface ImportStatus {
@@ -345,6 +347,7 @@ export interface LeagueFriendlyBridge {
   getSnapshot: () => Promise<AppSnapshot>;
   getStaticData: () => Promise<StaticGameData>;
   updateSettings: (partial: Partial<AppSettings>) => Promise<AppSettings>;
+  toggleDemoMode: (enabled: boolean) => Promise<void>;
   toggleOverlay: (visible?: boolean) => Promise<void>;
   resizeOverlay: (width: number, height: number) => Promise<void>;
   previewTabOverlay: (durationMs?: number) => Promise<void>;

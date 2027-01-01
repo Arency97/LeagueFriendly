@@ -22,9 +22,7 @@ export class SettingsStore {
     try {
       if (fs.existsSync(this.settingsPath)) {
         const raw = JSON.parse(fs.readFileSync(this.settingsPath, 'utf-8'));
-        const merged = { ...DEFAULT_SETTINGS, ...raw };
-        delete (merged as any).demoMode;
-        return merged;
+        return { ...DEFAULT_SETTINGS, ...raw };
       }
     } catch {
       // Ignore corrupt file and fall back to defaults

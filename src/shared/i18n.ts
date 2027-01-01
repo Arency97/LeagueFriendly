@@ -16,6 +16,7 @@ export interface Translations {
   };
   titleBar: {
     waitingLol: string;
+    demoTooltip: string;
     flashTooltip: string;
     flashLockedTooltip: string;
     overlayOpenTooltip: (hotkey: string) => string;
@@ -170,6 +171,7 @@ export interface Translations {
     openApp: string;
     toggleOverlay: (hotkey: string) => string;
     previewTab: string;
+    demoMode: string;
     quit: string;
   };
 }
@@ -188,10 +190,11 @@ const PL: Translations = {
   },
   titleBar: {
     waitingLol: 'Oczekiwanie na klienta LoL',
+    demoTooltip: 'Przełącz tryb podglądu z przykładowymi danymi (bez uruchamiania LoL-a)',
     flashTooltip: 'Szybkie przełączenie klawisza Błysku (Flash D / F)',
     flashLockedTooltip: 'Pozycja Błysku (D/F) jest zablokowana po fazie wyboru bohaterów (w trakcie meczu)',
     overlayOpenTooltip: (hk) => `Otwórz/ukryj nakładkę w grze (${hk})`,
-    overlayDisabledTooltip: 'Nakładka dostępna tylko podczas aktywnej gry LoL',
+    overlayDisabledTooltip: 'Nakładka dostępna tylko podczas aktywnej gry LoL (lub w Trybie Demo)',
     minimize: 'Minimalizuj',
     maximize: 'Maksymalizuj',
     hideToTray: 'Ukryj do zasobnika systemowego',
@@ -367,6 +370,7 @@ const PL: Translations = {
     openApp: 'Otwórz LeagueFriendly',
     toggleOverlay: (hk) => `Nakładka w grze (${hk})`,
     previewTab: 'Podgląd nakładki Tab (5s)',
+    demoMode: 'Tryb Demo',
     quit: 'Zakończ',
   },
 };
@@ -385,10 +389,11 @@ const EN: Translations = {
   },
   titleBar: {
     waitingLol: 'Waiting for LoL Client',
+    demoTooltip: 'Toggle preview mode with sample data (no LoL required)',
     flashTooltip: 'Quickly switch Flash key (D / F)',
     flashLockedTooltip: 'Flash key (D/F) is locked after Champion Select (during a match)',
     overlayOpenTooltip: (hk) => `Show/hide in-game overlay (${hk})`,
-    overlayDisabledTooltip: 'Overlay is available only during an active LoL match',
+    overlayDisabledTooltip: 'Overlay is available only during an active LoL match (or Demo Mode)',
     minimize: 'Minimize',
     maximize: 'Maximize',
     hideToTray: 'Hide to system tray',
@@ -564,6 +569,7 @@ const EN: Translations = {
     openApp: 'Open LeagueFriendly',
     toggleOverlay: (hk) => `In-game overlay (${hk})`,
     previewTab: 'Preview Tab overlay (5s)',
+    demoMode: 'Demo Mode',
     quit: 'Quit',
   },
 };

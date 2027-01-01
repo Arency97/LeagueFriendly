@@ -282,6 +282,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <span className="px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-600 text-[10px] font-bold text-slate-300 tabular-nums">
                 {fmtTime(liveGold.gameTime)}
               </span>
+              {liveGold.source === 'demo' && (
+                <span className="px-2 py-0.5 rounded bg-hextech-gold/15 border border-hextech-gold/40 text-[10px] font-bold text-hextech-goldLight">
+                  DEMO
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-3 text-xs font-extrabold tabular-nums">

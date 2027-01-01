@@ -85,7 +85,8 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
   const build = snapshot.myMatchBuild;
   const isInMatch = Boolean(
     snapshot.liveGold.isActive ||
-      snapshot.lcu.phase === 'InProgress'
+      snapshot.lcu.phase === 'InProgress' ||
+      snapshot.settings.demoMode
   );
 
   if (!build || !staticData || !isInMatch) return null;

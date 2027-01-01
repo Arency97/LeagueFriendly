@@ -12,6 +12,13 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.8] — 2027-01-01
+
+### Dodano
+- **Przywrócono Tryb Demo** (przycisk **Demo** w górnym pasku + przełącznik w menu tray), z zachowaniem wszystkich poprawek z `v1.3.6` i `v1.3.7` (czyste karty graczy, brak `NA` przy Master/GM/Challenger, auto-rola w Meta, brak domyślnie wybranej postaci w `Meta & Buildy` oraz przykładowe itemy z trinketem i 7. slotem ADC w podglądzie `Po grze`).
+
+---
+
 ## [1.3.7] — 2027-01-01
 
 ### Dodano
