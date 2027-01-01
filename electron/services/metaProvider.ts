@@ -4,6 +4,9 @@ import {
   BuildCounter,
   BuildItemOption,
   ChampionBuild,
+  DraftHelperData,
+  DraftRecommendation,
+  DraftRecommendationsRequest,
   MetaTierEntry,
   RoleKey,
   RuneTreeStatic,
@@ -34,6 +37,15 @@ const ROLE_TO_UGG_ID: Record<RoleKey, string> = {
   top: '4',
   mid: '5',
   aram: '6',
+};
+
+const UGG_ID_TO_ROLE: Record<number, RoleKey> = {
+  1: 'jungle',
+  2: 'support',
+  3: 'adc',
+  4: 'top',
+  5: 'mid',
+  6: 'aram',
 };
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -252,6 +264,14 @@ export class UGGMetaProvider implements IMetaProvider {
   private cache: MetaCacheFile = { builds: {}, tierLists: {} };
   private fallback = new FallbackMetaProvider();
   private primaryRolesCache: { patch: string; updatedAt: number; data: Record<string, number[]> } | null = null;
+  private countersCache = new Map<string, { updatedAt: number; entries: DraftRecommendation[] }>();
+  private duosCache = new Map<
+    string,
+    {
+      updatedAt: number;
+      entries: Array<{ partnerId: number; partnerRole: RoleKey; winRate: number; matches: number }>;
+    }
+  >();
 
   constructor(userDataDir?: string) {
     this.cachePath = userDataDir ? path.join(userDataDir, 'meta-cache.json') : '';
@@ -280,6 +300,8 @@ export class UGGMetaProvider implements IMetaProvider {
   clearCache(): void {
     this.cache = { builds: {}, tierLists: {} };
     this.primaryRolesCache = null;
+    this.countersCache.clear();
+    this.duosCache.clear();
     this.saveCache();
   }
 
@@ -603,5 +625,279 @@ export class UGGMetaProvider implements IMetaProvider {
       matches: 0,
       source: 'fallback',
     }));
+  }
+
+  private async fetchDuosRaw(
+    champId: number,
+    role: RoleKey,
+    patchSlug: string
+  ): Promise<Array<{ partnerId: number; partnerRole: RoleKey; winRate: number; matches: number }>> {
+    const key = `${patchSlug}:${champId}:${role}`;
+    const cached = this.duosCache.get(key);
+    if (cached && Date.now() - cached.updatedAt < CACHE_TTL_MS) {
+      return cached.entries;
+    }
+
+    try {
+      const data = await fetchJsonWithTimeout<any>(
+        `https://stats2.u.gg/lol/1.5/champion_duos/${patchSlug}/ranked_solo_5x5/${champId}/1.5.0.json`,
+        8000
+      );
+      const roleIdStr = ROLE_TO_UGG_ID[role];
+      const regionObj = data?.['12'] || this.pickBestTierBucket(data, ['12']);
+      const tierObj = this.pickBestTierBucket(regionObj, ['10', '8', '1']);
+      const rawList: any[] = Array.isArray(tierObj?.[roleIdStr]?.[0]) ? tierObj[roleIdStr][0] : [];
+
+      const entries = rawList
+        .filter((row) => Array.isArray(row) && row.length >= 4 && Number(row[2]) >= 30)
+        .map((row) => {
+          const partnerId = Number(row[0]);
+          const wins = Number(row[1]);
+          const matches = Number(row[2]);
+          const partnerRoleNum = Number(row[row.length - 1]);
+          return {
+            partnerId,
+            partnerRole: UGG_ID_TO_ROLE[partnerRoleNum] || 'mid',
+            winRate: (wins / matches) * 100,
+            matches,
+          };
+        })
+        .filter((e) => e.partnerId > 0 && e.matches >= 30);
+
+      this.duosCache.set(key, { updatedAt: Date.now(), entries });
+      return entries;
+    } catch {
+      return [];
+    }
+  }
+
+  private async fetchCountersForEnemy(
+    enemyChampId: number,
+    enemyRole: RoleKey,
+    patchSlug: string,
+    excludedSet: Set<number>
+  ): Promise<DraftRecommendation[]> {
+    const key = `${patchSlug}:${enemyChampId}:${enemyRole}`;
+    const cached = this.countersCache.get(key);
+    let fullList: DraftRecommendation[] = [];
+
+    if (cached && Date.now() - cached.updatedAt < CACHE_TTL_MS) {
+      fullList = cached.entries;
+    } else {
+      try {
+        const rankings = await fetchJsonWithTimeout<any>(
+          `https://stats2.u.gg/lol/1.5/rankings/${patchSlug}/ranked_solo_5x5/${enemyChampId}/1.5.0.json`,
+          6000
+        );
+        const roleIdStr = ROLE_TO_UGG_ID[enemyRole];
+        const regionObj = rankings?.['12'] || this.pickBestTierBucket(rankings, ['12']);
+        const tierObj = this.pickBestTierBucket(regionObj, ['10', '8', '1']);
+        let rRow = tierObj?.[roleIdStr];
+        if (!Array.isArray(rRow) || !Array.isArray(rRow[12]) || rRow[12].length === 0) {
+          rRow = this.pickBestTierBucket(tierObj, [roleIdStr]);
+        }
+        const rawCounters: any[] = Array.isArray(rRow?.[12]) ? rRow[12] : [];
+
+        const parseWithMin = (minMatches: number): DraftRecommendation[] =>
+          rawCounters
+            .filter((c) => Array.isArray(c) && c.length >= 3 && Number(c[2]) >= minMatches)
+            .map((c) => ({
+              championId: Number(c[0]),
+              role: enemyRole,
+              winRate: Number(((Number(c[1]) / Number(c[2])) * 100).toFixed(1)),
+              matches: Number(c[2]),
+            }))
+            .filter((c) => c.championId > 0)
+            .sort((a, b) => b.winRate - a.winRate);
+
+        fullList = parseWithMin(150);
+        if (fullList.length < 5) {
+          fullList = parseWithMin(50);
+        }
+        this.countersCache.set(key, { updatedAt: Date.now(), entries: fullList });
+      } catch {
+        return [];
+      }
+    }
+
+    return fullList.filter((c) => !excludedSet.has(c.championId)).slice(0, 5);
+  }
+
+  async getDraftRecommendations(
+    req: DraftRecommendationsRequest,
+    patchVersion: string
+  ): Promise<DraftHelperData> {
+    const empty: DraftHelperData = {
+      myRole: req.myRole,
+      counterTargetChampId: 0,
+      counterTargetRole: req.myRole,
+      counters: [],
+      synergyAllyChampId: 0,
+      synergyAllyRole: req.myRole === 'adc' ? 'support' : 'jungle',
+      synergies: [],
+    };
+    if (req.myRole === 'aram') {
+      return empty;
+    }
+
+    let primaryRoles: Record<string, number[]> = {};
+    let patchSlug = toPatchSlug(patchVersion);
+    try {
+      const pr = await this.getPrimaryRoles(patchVersion);
+      primaryRoles = pr.data;
+      patchSlug = pr.patchSlug;
+    } catch {
+      // Proceed with fallback role inference
+    }
+
+    const myRoleNum = Number(ROLE_TO_UGG_ID[req.myRole]);
+    const excludedSet = new Set(req.excludedChampIds.filter((n) => n > 0));
+
+    const inferPrimaryRole = (champId: number): RoleKey => {
+      const rNum = primaryRoles[String(champId)]?.[0];
+      return (rNum && UGG_ID_TO_ROLE[rNum]) || 'mid';
+    };
+
+    const playsRole = (champId: number, role: RoleKey, strictPrimary: boolean): boolean => {
+      const list = primaryRoles[String(champId)];
+      if (!Array.isArray(list) || list.length === 0) return false;
+      const rNum = Number(ROLE_TO_UGG_ID[role]);
+      return strictPrimary ? list[0] === rNum : list.slice(0, 2).includes(rNum);
+    };
+
+    // --- Select counter target enemy ---
+    const enemies = req.enemyChampIds.filter((id) => id > 0);
+    let counterTargetChampId = 0;
+    if (req.preferredEnemyId && enemies.includes(req.preferredEnemyId)) {
+      counterTargetChampId = req.preferredEnemyId;
+    } else {
+      counterTargetChampId =
+        enemies.find((id) => primaryRoles[String(id)]?.[0] === myRoleNum) ||
+        enemies.find((id) => primaryRoles[String(id)]?.slice(0, 2).includes(myRoleNum)) ||
+        enemies[0] ||
+        0;
+    }
+
+    const counterTargetRole: RoleKey = counterTargetChampId
+      ? playsRole(counterTargetChampId, req.myRole, false)
+        ? req.myRole
+        : inferPrimaryRole(counterTargetChampId)
+      : req.myRole;
+
+    // --- Select synergy target ally ---
+    const allies = req.allyChampIds.filter((id) => id > 0);
+    const preferredAllyRolesByMyRole: Record<RoleKey, RoleKey[]> = {
+      adc: ['support'],
+      support: ['adc', 'jungle'],
+      jungle: ['mid', 'top'],
+      mid: ['jungle'],
+      top: ['jungle'],
+      aram: [],
+    };
+    const prefAllyRoles = preferredAllyRolesByMyRole[req.myRole] || ['jungle'];
+
+    let synergyAllyChampId = 0;
+    if (req.preferredAllyId && allies.includes(req.preferredAllyId)) {
+      synergyAllyChampId = req.preferredAllyId;
+    } else {
+      for (const targetRole of prefAllyRoles) {
+        const hit = allies.find((id) => inferPrimaryRole(id) === targetRole);
+        if (hit) {
+          synergyAllyChampId = hit;
+          break;
+        }
+      }
+      if (!synergyAllyChampId && allies.length > 0) {
+        synergyAllyChampId = allies[0];
+      }
+    }
+
+    const synergyAllyRole: RoleKey = synergyAllyChampId
+      ? inferPrimaryRole(synergyAllyChampId)
+      : prefAllyRoles[0] || 'jungle';
+
+    const countersPromise =
+      counterTargetChampId > 0
+        ? this.fetchCountersForEnemy(counterTargetChampId, counterTargetRole, patchSlug, excludedSet)
+        : Promise.resolve([]);
+
+    const synergiesPromise = (async (): Promise<DraftRecommendation[]> => {
+      if (!synergyAllyChampId) return [];
+
+      const isDirectPair =
+        (synergyAllyRole === 'support' && req.myRole === 'adc') ||
+        ((synergyAllyRole === 'adc' || synergyAllyRole === 'jungle') && req.myRole === 'support') ||
+        ((synergyAllyRole === 'mid' || synergyAllyRole === 'top') && req.myRole === 'jungle');
+
+      if (isDirectPair) {
+        const raw = await this.fetchDuosRaw(synergyAllyChampId, synergyAllyRole, patchSlug);
+        const matchingRole = raw.filter(
+          (e) => e.partnerRole === req.myRole && !excludedSet.has(e.partnerId)
+        );
+        const strict = matchingRole.filter((e) => playsRole(e.partnerId, req.myRole, true) && e.matches >= 500);
+        const pool =
+          strict.length >= 5
+            ? strict
+            : matchingRole.filter((e) => playsRole(e.partnerId, req.myRole, false) && e.matches >= 150).length >= 5
+            ? matchingRole.filter((e) => playsRole(e.partnerId, req.myRole, false) && e.matches >= 150)
+            : matchingRole.filter((e) => e.matches >= 100);
+
+        return [...pool]
+          .sort((a, b) => b.winRate - a.winRate)
+          .slice(0, 5)
+          .map((e) => ({
+            championId: e.partnerId,
+            role: req.myRole,
+            winRate: Number(e.winRate.toFixed(1)),
+            matches: e.matches,
+          }));
+      }
+
+      // Reverse fast path (e.g. myRole === 'mid' | 'top' paired with ally jungle)
+      if ((req.myRole === 'mid' || req.myRole === 'top') && synergyAllyRole === 'jungle') {
+        const cachedTier = this.cache.tierLists[req.myRole]?.entries || [];
+        const tierIds = cachedTier.map((e) => e.championId).filter((id) => !excludedSet.has(id));
+        const fallbackIds = Object.entries(primaryRoles)
+          .filter(([, roles]) => Array.isArray(roles) && roles[0] === myRoleNum)
+          .map(([idStr]) => Number(idStr))
+          .filter((id) => id > 0 && !excludedSet.has(id));
+        const candidates = (tierIds.length >= 12 ? tierIds : fallbackIds).slice(0, 12);
+
+        const found = await runWithConcurrency(
+          candidates,
+          6,
+          async (candId): Promise<DraftRecommendation | null> => {
+            const duos = await this.fetchDuosRaw(candId, req.myRole, patchSlug);
+            const hit = duos.find((d) => d.partnerId === synergyAllyChampId && d.matches >= 80);
+            if (!hit) return null;
+            return {
+              championId: candId,
+              role: req.myRole,
+              winRate: Number(hit.winRate.toFixed(1)),
+              matches: hit.matches,
+            };
+          }
+        );
+
+        return found
+          .filter((x): x is DraftRecommendation => x !== null)
+          .sort((a, b) => b.winRate - a.winRate)
+          .slice(0, 5);
+      }
+
+      return [];
+    })();
+
+    const [counters, synergies] = await Promise.all([countersPromise, synergiesPromise]);
+
+    return {
+      myRole: req.myRole,
+      counterTargetChampId,
+      counterTargetRole,
+      counters,
+      synergyAllyChampId,
+      synergyAllyRole,
+      synergies,
+    };
   }
 }

@@ -13,6 +13,7 @@ import {
   AppSettings,
   AppSnapshot,
   ChampionBuild,
+  DraftRecommendationsRequest,
   ImportStatus,
   isFlashSlotLocked,
   LiveGameGoldState,
@@ -647,6 +648,11 @@ function registerIpcHandlers(): void {
     const staticData = await ddragon.load(settingsStore.getSettings().language);
     const ids = Object.keys(staticData.champions).map(Number);
     return metaProvider.getTierList(role, staticData.version, ids, forceRefresh);
+  });
+
+  ipcMain.handle('lf:getDraftRecommendations', async (_ev, req: DraftRecommendationsRequest) => {
+    const staticData = await ddragon.load(settingsStore.getSettings().language);
+    return metaProvider.getDraftRecommendations(req, staticData.version);
   });
 
   ipcMain.handle('lf:importRunes', async (_ev, championId: number, role: RoleKey) => {

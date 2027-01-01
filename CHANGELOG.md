@@ -12,6 +12,17 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.4.0] — 2027-01-02
+
+### Dodano
+- **Kontekstowy pasek `Draft: Kontry & Synergie` w `Lobby & Mecz`** (widoczny automatycznie tylko w fazie wyboru bohaterów — po starcie meczu znika, a jego miejsce zajmuje *Podsumowanie złota z przedmiotów*):
+  - **Live dane z `stats2.u.gg`** (`rankings` dla kontr i `champion_duos` dla synergii) z automatycznym wykluczeniem banów i już wybranych postaci oraz cachem w pamięci.
+  - **Lewy kafel — Kontry na przeciwnika**: top 5 postaci z najwyższym WR przeciwko wrogowi na Twojej linii (z możliwością przełączenia celu jednym kliknięciem na ikonkę innego przeciwnika).
+  - **Prawy kafel — Synergie z Twoim teamem**: top 5 postaci pod Twoją rolę z najlepszym duo WR z wybranym sojusznikiem (dla ADC szuka pod Supporta, dla Mid/Top pod Junglera itd., z przełącznikiem sojusznika). Kliknięcie dowolnej proponowanej postaci od razu otwiera jej build i runy.
+  - **Przełącznik podglądu w Trybie Demo** (`Podgląd: Wybór bohaterów` / `Podgląd: W trakcie gry`), żeby można było obejrzeć oba widoki bez uruchamiania LoL-a.
+
+---
+
 ## [1.3.8] — 2027-01-01
 
 ### Dodano

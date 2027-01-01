@@ -14,6 +14,7 @@ const bridge: LeagueFriendlyBridge = {
   clearActiveBuild: () => ipcRenderer.invoke('lf:clearActiveBuild'),
   getMetaTierList: (role: RoleKey, forceRefresh?: boolean) =>
     ipcRenderer.invoke('lf:getMetaTierList', role, forceRefresh),
+  getDraftRecommendations: (req) => ipcRenderer.invoke('lf:getDraftRecommendations', req),
   importRunes: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importRunes', championId, role),
   importSpells: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importSpells', championId, role),
   importItemSet: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importItemSet', championId, role),

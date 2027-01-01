@@ -181,6 +181,32 @@ export interface BuildCounter {
   matches: number;
 }
 
+export interface DraftRecommendation {
+  championId: number;
+  role: RoleKey;
+  winRate: number;
+  matches: number;
+}
+
+export interface DraftRecommendationsRequest {
+  myRole: RoleKey;
+  enemyChampIds: number[];
+  allyChampIds: number[];
+  excludedChampIds: number[];
+  preferredEnemyId?: number;
+  preferredAllyId?: number;
+}
+
+export interface DraftHelperData {
+  myRole: RoleKey;
+  counterTargetChampId: number;
+  counterTargetRole: RoleKey;
+  counters: DraftRecommendation[];
+  synergyAllyChampId: number;
+  synergyAllyRole: RoleKey;
+  synergies: DraftRecommendation[];
+}
+
 export interface ChampionBuild {
   championId: number;
   role: RoleKey;
@@ -354,6 +380,7 @@ export interface LeagueFriendlyBridge {
   getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<ChampionBuild>;
   clearActiveBuild: () => Promise<void>;
   getMetaTierList: (role: RoleKey, forceRefresh?: boolean) => Promise<MetaTierEntry[]>;
+  getDraftRecommendations: (req: DraftRecommendationsRequest) => Promise<DraftHelperData>;
   importRunes: (championId: number, role: RoleKey) => Promise<ImportStatus>;
   importSpells: (championId: number, role: RoleKey) => Promise<ImportStatus>;
   importItemSet: (championId: number, role: RoleKey) => Promise<ImportStatus>;

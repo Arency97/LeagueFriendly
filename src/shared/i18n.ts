@@ -69,6 +69,18 @@ export interface Translations {
     moveDown: string;
     swapTooltip: string;
   };
+  draft: {
+    title: string;
+    countersTitle: (name: string) => string;
+    countersEmpty: string;
+    synergiesTitle: (name: string) => string;
+    synergiesEmpty: string;
+    loading: string;
+    clickForBuild: string;
+    gamesShort: string;
+    demoChampSelect: string;
+    demoInGame: string;
+  };
   build: {
     loading: string;
     emptyPrompt: string;
@@ -256,6 +268,18 @@ const PL: Translations = {
     moveUp: 'Przesuń wyżej',
     moveDown: 'Przesuń niżej',
     swapTooltip: 'Kliknij, aby zamienić liniami z innym graczem w tej drużynie',
+  },
+  draft: {
+    title: 'Draft: Kontry & Synergie',
+    countersTitle: (name) => `Kontry na ${name}`,
+    countersEmpty: 'Czekam na wybór przeciwnika...',
+    synergiesTitle: (name) => `Synergie z ${name}`,
+    synergiesEmpty: 'Czekam na wybór sojusznika...',
+    loading: 'Pobieranie kontr i synergii z u.gg...',
+    clickForBuild: 'Kliknij, aby otworzyć build',
+    gamesShort: 'gier',
+    demoChampSelect: 'Podgląd: Wybór bohaterów',
+    demoInGame: 'Podgląd: W trakcie gry',
   },
   build: {
     loading: 'Ładowanie buildu z u.gg i zasobów Data Dragon...',
@@ -455,6 +479,18 @@ const EN: Translations = {
     moveUp: 'Move up',
     moveDown: 'Move down',
     swapTooltip: 'Click to swap lanes with another player on the same team',
+  },
+  draft: {
+    title: 'Draft: Counters & Synergies',
+    countersTitle: (name) => `Counters vs ${name}`,
+    countersEmpty: 'Waiting for an enemy pick...',
+    synergiesTitle: (name) => `Synergies with ${name}`,
+    synergiesEmpty: 'Waiting for an ally pick...',
+    loading: 'Loading live counters & synergies from u.gg...',
+    clickForBuild: 'Click to open build',
+    gamesShort: 'games',
+    demoChampSelect: 'Preview: Champ Select',
+    demoInGame: 'Preview: In Game',
   },
   build: {
     loading: 'Loading build from u.gg and Data Dragon...',

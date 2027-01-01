@@ -201,6 +201,42 @@ async function main() {
   assert.deepStrictEqual(legacyItems, [3118, 3020, 4645, 0, 0, 0, 3340]);
   console.log('   OK: modern items[], roleBoundItem (7th slot), and legacy stats fallback verified');
 
+  console.log('8) Testing live u.gg Draft Helper (counters + synergies)...');
+  const adcDraft = await meta.getDraftRecommendations(
+    {
+      myRole: 'adc',
+      enemyChampIds: [51], // Caitlyn
+      allyChampIds: [412], // Thresh
+      excludedChampIds: [51, 412, 15], // ban Sivir (15)
+    },
+    staticData.version
+  );
+  assert(adcDraft.counters.length >= 3, `expected >=3 ADC counters, got ${adcDraft.counters.length}`);
+  assert(adcDraft.synergies.length >= 3, `expected >=3 ADC synergies, got ${adcDraft.synergies.length}`);
+  assert(!adcDraft.counters.some((c) => c.championId === 15), 'banned Sivir must not appear in counters');
+  assert(!adcDraft.synergies.some((s) => s.championId === 15), 'banned Sivir must not appear in synergies');
+  assert(adcDraft.counters.every((c) => c.winRate > 45), 'ADC counter WRs should be >45%');
+  assert(adcDraft.synergies.every((s) => s.winRate > 45), 'ADC synergy WRs should be >45%');
+  console.log(
+    `   OK ADC draft: counters=[${adcDraft.counters.map((c) => `${staticData.champions[c.championId]?.name}:${c.winRate}%`).join(', ')}], synergies=[${adcDraft.synergies.map((s) => `${staticData.champions[s.championId]?.name}:${s.winRate}%`).join(', ')}]`
+  );
+
+  const midDraft = await meta.getDraftRecommendations(
+    {
+      myRole: 'mid',
+      enemyChampIds: [238], // Zed
+      allyChampIds: [64], // Lee Sin
+      excludedChampIds: [238, 64],
+    },
+    staticData.version
+  );
+  assert(midDraft.counters.length >= 3, `expected >=3 Mid counters, got ${midDraft.counters.length}`);
+  assert(midDraft.counters[0].winRate > 50, `expected top Mid counter WR >50%, got ${midDraft.counters[0].winRate}`);
+  assert(midDraft.synergies.length >= 3, `expected >=3 Mid synergies, got ${midDraft.synergies.length}`);
+  console.log(
+    `   OK Mid draft: counters=[${midDraft.counters.map((c) => `${staticData.champions[c.championId]?.name}:${c.winRate}%`).join(', ')}], synergies=[${midDraft.synergies.map((s) => `${staticData.champions[s.championId]?.name}:${s.winRate}%`).join(', ')}]`
+  );
+
   console.log('\nALL CORE CHECKS PASSED.');
 }
 

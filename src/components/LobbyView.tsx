@@ -13,6 +13,7 @@ import {
 import { LiveGameGoldState, LobbyPlayer, LobbyState, RoleKey, StaticGameData } from '../shared/types';
 import { AppLang, getTranslations, localizePlaystyleTag } from '../shared/i18n';
 import { IconImg } from './IconImg';
+import { DraftHelperCard } from './DraftHelperCard';
 
 interface LobbyViewProps {
   lobby: LobbyState;
@@ -94,6 +95,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 }) => {
   const t = getTranslations(language);
   const [swapPending, setSwapPending] = useState<{ team: 'blue' | 'red'; idx: number } | null>(null);
+  const [demoView, setDemoView] = useState<'champSelect' | 'inGame'>('champSelect');
 
   const handleSwapClick = (e: React.MouseEvent, team: 'blue' | 'red', idx: number) => {
     e.stopPropagation();
@@ -259,6 +261,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   };
 
   const hasLobby = lobby.allies.length > 0 || lobby.enemies.length > 0;
+  const isDemo = lobby.source === 'demo';
+  const showDraftHelper =
+    lobby.queueId !== 450 &&
+    (isDemo
+      ? demoView === 'champSelect'
+      : lobby.phase === 'ChampSelect' && !liveGold.isActive);
+  const showLiveGold = liveGold.isActive && (!isDemo || demoView === 'inGame');
   const isChaos = liveGold.localPlayerTeam === 'CHAOS';
   const allyTotalGold = isChaos ? liveGold.redTotalGold : liveGold.blueTotalGold;
   const enemyTotalGold = isChaos ? liveGold.blueTotalGold : liveGold.redTotalGold;
@@ -270,8 +279,44 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
+      {/* Demo Mode Context Switcher: Champ Select (Draft Helper) vs In Game (Live Gold) */}
+      {isDemo && (
+        <div className="flex justify-end">
+          <div className="inline-flex items-center bg-obsidian-900 border border-obsidian-600 rounded-lg p-0.5 gap-0.5">
+            {([
+              { id: 'champSelect' as const, label: t.draft.demoChampSelect },
+              { id: 'inGame' as const, label: t.draft.demoInGame },
+            ]).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDemoView(opt.id)}
+                className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
+                  demoView === opt.id
+                    ? 'bg-hextech-gold text-obsidian-950 shadow'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Contextual Draft Helper (Counters & Synergies) — shown strictly in Champ Select (or Demo Champ Select) */}
+      {showDraftHelper && (
+        <DraftHelperCard
+          lobby={lobby}
+          staticData={staticData}
+          language={language}
+          compact={compact}
+          onInspectChampion={onInspectChampion}
+        />
+      )}
+
       {/* Live Item Gold Summary (Left = Your Team Blue, Right = Enemies Red) */}
-      {liveGold.isActive && (
+      {showLiveGold && (
         <div className={`lf-card-gold rounded-xl ${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
