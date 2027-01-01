@@ -2,7 +2,7 @@ const assert = require('assert');
 const { DataDragonService, normalizePerkIdsForLcu } = require('../dist-electron/electron/services/dataDragon');
 const { UGGMetaProvider } = require('../dist-electron/electron/services/metaProvider');
 const { analyzePlaystyle } = require('../dist-electron/electron/services/playstyleAnalyzer');
-const { calculateLiveGoldFromPayload } = require('../dist-electron/electron/services/liveClientApi');
+const { calculateLiveGoldFromPayload, AdcQuestBootMemory } = require('../dist-electron/electron/services/liveClientApi');
 
 async function main() {
   console.log('1) Testing DataDragonService...');
@@ -104,6 +104,47 @@ async function main() {
   assert.strictEqual(gold.redTotalGold, expectedRed, 'red item gold mismatch');
   assert.strictEqual(gold.totalDiff, expectedBlue - expectedRed, 'diff mismatch');
   console.log(`   OK: blue=${gold.blueTotalGold}g, red=${gold.redTotalGold}g, diff=${gold.totalDiff}g`);
+
+  console.log('6) Testing ADC Role Quest 7th-slot boots persistence...');
+  const bootMem = new AdcQuestBootMemory();
+  const makeAdcPayload = (gameTime, itemIds) => ({
+    gameData: { gameTime, gameMode: 'CLASSIC' },
+    activePlayer: { riotId: 'AdcMain#EUNE' },
+    allPlayers: [
+      {
+        riotId: 'AdcMain#EUNE',
+        summonerName: 'AdcMain',
+        championName: 'Jinx',
+        team: 'ORDER',
+        position: 'BOTTOM',
+        level: 11,
+        isDead: false,
+        scores: { kills: 4, deaths: 1, assists: 2, creepScore: 150 },
+        items: itemIds.map((itemID) => ({ itemID, count: 1 })),
+      },
+    ],
+  });
+  calculateLiveGoldFromPayload(makeAdcPayload(300, [3031, 3006]), ddragon, bootMem);
+  calculateLiveGoldFromPayload(makeAdcPayload(330, [3031, 3006]), ddragon, bootMem);
+  const afterQuest = calculateLiveGoldFromPayload(makeAdcPayload(900, [3031, 6676]), ddragon, bootMem);
+  const adcAfter = afterQuest.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
+  assert(adcAfter.items.some((it) => it.id === 3006), 'ADC quest boots 3006 should be restored');
+  const expectedAfterGold =
+    ddragon.getItemGoldTotal(3031) + ddragon.getItemGoldTotal(6676) + ddragon.getItemGoldTotal(3006);
+  assert.strictEqual(adcAfter.itemGold, expectedAfterGold, 'ADC itemGold must include restored boots');
+  const futureApi = calculateLiveGoldFromPayload(makeAdcPayload(905, [3031, 6676, 3006]), ddragon, bootMem);
+  const adcFuture = futureApi.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
+  assert.strictEqual(
+    adcFuture.items.filter((it) => it.id === 3006).length,
+    1,
+    'boots must not be double-counted when API returns them'
+  );
+  const undoMem = new AdcQuestBootMemory();
+  calculateLiveGoldFromPayload(makeAdcPayload(240, [1001]), ddragon, undoMem);
+  const afterUndo = calculateLiveGoldFromPayload(makeAdcPayload(245, []), ddragon, undoMem);
+  const adcUndo = afterUndo.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
+  assert(!adcUndo.items.some((it) => it.id === 1001), 'undone unconfirmed boots must not be restored');
+  console.log('   OK: ADC quest boots restored cleanly, no double-count, shop undo respected');
 
   console.log('\nALL CORE CHECKS PASSED.');
 }

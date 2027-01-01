@@ -31,6 +31,7 @@ export interface Translations {
     tabBuild: string;
     tabMeta: string;
     flashTooltip: string;
+    sizeLabel: string;
     sizeTooltip: string;
     hideTooltip: string;
     resizeGripTooltip: string;
@@ -220,6 +221,7 @@ const PL: Translations = {
     tabBuild: 'Build & Runy',
     tabMeta: 'Meta',
     flashTooltip: 'Przełącz Flash (D / F)',
+    sizeLabel: 'Rozmiar',
     sizeTooltip: 'Szybka zmiana rozmiaru nakładki',
     hideTooltip: 'Ukryj nakładkę',
     resizeGripTooltip: 'Przeciągnij, aby zmienić rozmiar nakładki',
@@ -422,6 +424,7 @@ const EN: Translations = {
     tabBuild: 'Build & Runes',
     tabMeta: 'Meta',
     flashTooltip: 'Switch Flash (D / F)',
+    sizeLabel: 'Size',
     sizeTooltip: 'Quick overlay size preset',
     hideTooltip: 'Hide overlay',
     resizeGripTooltip: 'Drag to resize overlay',

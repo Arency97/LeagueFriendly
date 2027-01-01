@@ -27,6 +27,16 @@ const ROLE_SHORT: Record<RoleKey, string> = {
   aram: 'ARAM',
 };
 
+const TIER3_BOOT_TO_BASE: Record<number, number> = {
+  3170: 3009, // Swiftmarch -> Boots of Swiftness
+  3171: 3158, // Crimson Lucidity -> Ionian Boots of Lucidity
+  3172: 3006, // Gunmetal Greaves -> Berserker's Greaves
+  3173: 3111, // Chainlaced Crushers -> Mercury's Treads
+  3174: 3047, // Armored Advance -> Plated Steelcaps
+  3175: 3020, // Spellslinger's Shoes -> Sorcerer's Shoes
+  3176: 3010, // Forever Forward -> Symbiotic Soles
+};
+
 function computeFinalBuildItems(build: ChampionBuild): number[] {
   const targetCount = build.role === 'adc' ? 7 : 6;
   const result: number[] = [];
@@ -91,7 +101,11 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
     const lp = lane.blue?.isLocalPlayer ? lane.blue : lane.red?.isLocalPlayer ? lane.red : null;
     if (lp) {
       for (const it of lp.items) {
-        if (it.id > 0) ownedIds.add(it.id);
+        if (it.id > 0) {
+          ownedIds.add(it.id);
+          const baseBoot = TIER3_BOOT_TO_BASE[it.id];
+          if (baseBoot) ownedIds.add(baseBoot);
+        }
       }
     }
   }

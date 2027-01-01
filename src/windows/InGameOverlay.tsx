@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, Users, Sparkles, Flame, Lock } from 'lucide-react';
+import { X, Users, Sparkles, Flame } from 'lucide-react';
 import { AppSnapshot, isFlashSlotLocked, RoleKey, StaticGameData } from '../shared/types';
 import { LobbyView } from '../components/LobbyView';
 import { BuildPanel } from '../components/BuildPanel';
@@ -130,45 +130,14 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
           </div>
 
           <div className="flex items-center gap-2 no-drag shrink-0">
-            {/* Quick Flash D/F Toggle (locked after Champ Select) */}
-            <div
-              className={`flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5 ${
-                flashLocked ? 'opacity-65' : ''
-              }`}
-              title={flashLocked ? t.titleBar.flashLockedTooltip : t.overlay.flashTooltip}
-            >
-              <span className="flex items-center text-[9px] text-slate-400 px-1 font-semibold">
-                F
-                {flashLocked && <Lock className="w-2.5 h-2.5 text-slate-500 ml-0.5" />}
-              </span>
-              {(['D', 'F'] as const).map((key) => (
-                <button
-                  key={key}
-                  disabled={flashLocked}
-                  onClick={() => {
-                    if (flashLocked) return;
-                    void window.leagueFriendly.updateSettings({ flashSlot: key });
-                  }}
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold transition ${
-                    flashLocked ? 'opacity-50 cursor-not-allowed' : ''
-                  } ${
-                    snapshot.settings.flashSlot === key
-                      ? 'bg-hextech-gold text-obsidian-950'
-                      : flashLocked
-                      ? 'text-slate-500'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {key}
-                </button>
-              ))}
-            </div>
-
             {/* Quick Size Presets S / M / L */}
             <div
               className="flex items-center bg-obsidian-900 border border-obsidian-600 rounded p-0.5 gap-0.5"
               title={t.overlay.sizeTooltip}
             >
+              <span className="text-[9px] text-slate-400 px-1.5 font-semibold">
+                {t.overlay.sizeLabel}
+              </span>
               {SIZE_PRESETS.map((p) => {
                 const active = Math.abs(curW - p.width) < 30 && Math.abs(curH - p.height) < 30;
                 return (

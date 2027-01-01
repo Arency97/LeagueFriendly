@@ -1,5 +1,11 @@
 import https from 'https';
-import { LiveGameGoldState, LiveGoldLaneDiff, LiveGoldPlayer, RoleKey } from '../../src/shared/types';
+import {
+  LiveGameGoldState,
+  LiveGoldLaneDiff,
+  LiveGoldPlayer,
+  LiveGoldPlayerItem,
+  RoleKey,
+} from '../../src/shared/types';
 import { DataDragonService } from './dataDragon';
 
 const localHttpsAgent = new https.Agent({ rejectUnauthorized: false });
@@ -31,12 +37,94 @@ export function emptyLiveGoldState(): LiveGameGoldState {
   };
 }
 
+const BOOT_ITEM_IDS = new Set<number>([
+  1001, 3006, 3008, 3009, 3010, 3020, 3047, 3111, 3117, 3158,
+  3170, 3171, 3172, 3173, 3174, 3175, 3176,
+]);
+
+export interface RememberedBootEntry {
+  item: LiveGoldPlayerItem;
+  firstSeenGameTime: number;
+  lastSeenGameTime: number;
+  confirmed: boolean;
+}
+
+/**
+ * In Season 16, completing the Bot Lane (ADC) Role Quest moves boots into a
+ * dedicated 7th role-bound slot (slot 8) that Riot's Live Client Data API
+ * (port 2999) omits from `allPlayers[].items`. We remember confirmed ADC boots
+ * so both StickyMatchBar ownership checkmarks and Tab item-gold totals stay accurate.
+ */
+export class AdcQuestBootMemory {
+  private entries = new Map<string, RememberedBootEntry>();
+  private lastGameTime = -1;
+
+  reset(): void {
+    this.entries.clear();
+    this.lastGameTime = -1;
+  }
+
+  syncGameTime(gameTime: number): void {
+    if (this.lastGameTime > 0 && gameTime < this.lastGameTime - 10) {
+      this.entries.clear();
+    }
+    this.lastGameTime = gameTime;
+  }
+
+  resolveForPlayer(
+    playerKey: string,
+    isAdc: boolean,
+    items: LiveGoldPlayerItem[],
+    gameTime: number
+  ): LiveGoldPlayerItem | null {
+    if (!isAdc) return null;
+    const liveBoot = items.find((it) => BOOT_ITEM_IDS.has(it.id));
+    const prev = this.entries.get(playerKey);
+
+    if (liveBoot) {
+      if (prev && prev.item.id === liveBoot.id) {
+        prev.item = { ...liveBoot };
+        prev.lastSeenGameTime = gameTime;
+        if (gameTime - prev.firstSeenGameTime >= 20) {
+          prev.confirmed = true;
+        }
+      } else {
+        const upgradedFromConfirmed = Boolean(
+          prev?.confirmed && liveBoot.goldTotal >= prev.item.goldTotal
+        );
+        this.entries.set(playerKey, {
+          item: { ...liveBoot },
+          firstSeenGameTime: gameTime,
+          lastSeenGameTime: gameTime,
+          confirmed: upgradedFromConfirmed,
+        });
+      }
+      return null; // Already present in live API items — never double-count
+    }
+
+    if (prev) {
+      if (prev.confirmed && gameTime >= 240) {
+        return { ...prev.item };
+      }
+      // Disappeared before being confirmed (e.g. quick shop Undo)
+      if (!prev.confirmed) {
+        this.entries.delete(playerKey);
+      }
+    }
+    return null;
+  }
+}
+
 export function calculateLiveGoldFromPayload(
   payload: any,
-  ddragon: DataDragonService
+  ddragon: DataDragonService,
+  bootMemory?: AdcQuestBootMemory
 ): LiveGameGoldState {
   const allPlayers: any[] = Array.isArray(payload?.allPlayers) ? payload.allPlayers : [];
   if (allPlayers.length === 0) return emptyLiveGoldState();
+
+  const gameTime = Number(payload?.gameData?.gameTime ?? 0);
+  bootMemory?.syncGameTime(gameTime);
 
   const activeName = String(
     payload?.activePlayer?.riotId ||
@@ -48,7 +136,7 @@ export function calculateLiveGoldFromPayload(
 
   const mapped: LiveGoldPlayer[] = allPlayers.map((p) => {
     const rawItems: any[] = Array.isArray(p.items) ? p.items : [];
-    const items = rawItems.map((item) => {
+    const items: LiveGoldPlayerItem[] = rawItems.map((item) => {
       const id = Number(item.itemID ?? 0);
       const count = Math.max(1, Number(item.count ?? 1));
       const unitGold = ddragon.getItemGoldTotal(id);
@@ -58,18 +146,30 @@ export function calculateLiveGoldFromPayload(
         goldTotal: unitGold * count,
       };
     });
-    const itemGold = items.reduce((sum, it) => sum + it.goldTotal, 0);
     const pos = String(p.position || '').toUpperCase();
     const posInfo = POSITION_TO_ROLE[pos];
     const champName = String(p.championName || '');
     const riotId = String(p.riotId || p.summonerName || champName);
+    const team: 'ORDER' | 'CHAOS' = p.team === 'CHAOS' ? 'CHAOS' : 'ORDER';
+
+    const restoredBoot = bootMemory?.resolveForPlayer(
+      `${team}:${riotId.toLowerCase()}`,
+      pos === 'BOTTOM',
+      items,
+      gameTime
+    );
+    if (restoredBoot) {
+      items.push(restoredBoot);
+    }
+
+    const itemGold = items.reduce((sum, it) => sum + it.goldTotal, 0);
 
     return {
       riotId,
       summonerName: String(p.summonerName || riotId),
       championName: champName,
       championId: ddragon.resolveChampionIdByName(champName),
-      team: p.team === 'CHAOS' ? 'CHAOS' : 'ORDER',
+      team,
       position: pos,
       role: posInfo?.role ?? '',
       level: Number(p.level ?? 1),
@@ -137,7 +237,7 @@ export function calculateLiveGoldFromPayload(
 
   return {
     isActive: true,
-    gameTime: Number(payload?.gameData?.gameTime ?? 0),
+    gameTime,
     gameMode: String(payload?.gameData?.gameMode ?? 'CLASSIC'),
     blueTotalGold,
     redTotalGold,
@@ -197,6 +297,7 @@ export class LiveClientApiPoller {
   private ddragon: DataDragonService;
   private onUpdate: (state: LiveGameGoldState) => void;
   private lastActive = false;
+  private bootMemory = new AdcQuestBootMemory();
 
   constructor(ddragon: DataDragonService, onUpdate: (state: LiveGameGoldState) => void) {
     this.ddragon = ddragon;
@@ -208,12 +309,13 @@ export class LiveClientApiPoller {
     const tick = async () => {
       try {
         const payload = await fetchLocalLiveClientJson();
-        const state = calculateLiveGoldFromPayload(payload, this.ddragon);
+        const state = calculateLiveGoldFromPayload(payload, this.ddragon, this.bootMemory);
         this.lastActive = state.isActive;
         this.onUpdate(state);
       } catch {
         if (this.lastActive) {
           this.lastActive = false;
+          this.bootMemory.reset();
           this.onUpdate(emptyLiveGoldState());
         }
       }
@@ -227,6 +329,7 @@ export class LiveClientApiPoller {
       clearInterval(this.timer);
       this.timer = null;
     }
+    this.bootMemory.reset();
     if (this.lastActive) {
       this.lastActive = false;
       this.onUpdate(emptyLiveGoldState());

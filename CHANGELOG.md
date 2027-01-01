@@ -12,6 +12,17 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.5] — 2027-01-01
+
+### Poprawiono
+- **Zapamiętywanie butów ADC z 7. slotu (Role Quest, Sezon 16)** — oficjalne Live Client Data API (port 2999) nie zwraca butów przeniesionych do specjalnego slotu po ukończeniu questa roli bota. Dodano `AdcQuestBootMemory` w `liveClientApi.ts`, dzięki czemu potwierdzone buty ADC zostają uwzględnione zarówno w oznaczaniu posiadanych przedmiotów w `StickyMatchBar`, jak i w sumie złota pod `Tab` (oraz obsługę mapowania butów Tier 3 → Tier 2 w pasku buildu, bez podwójnego zliczania i z ignorowaniem cofniętych zakupów w sklepie).
+
+### Zmieniono
+- **Usunięto zbędny przełącznik `Flash [D] / [F]` z nagłówka nakładki w grze (`Ctrl + Z`)** — w trakcie meczu i tak jest zablokowany, więc nie zaśmieca już paska (zostaje dostępny w głównym oknie i Ustawieniach przed grą).
+- **Dodano etykietę `Rozmiar` (PL) / `Size` (EN)** obok presetów `S / M / L` w nagłówku nakładki.
+
+---
+
 ## [1.3.4] — 2027-01-01
 
 ### Poprawiono
