@@ -12,6 +12,16 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.6] — 2027-01-01
+
+### Poprawiono
+- **Naprawiono brakujące przedmioty w zakładce `Po grze`** — LCU `/lol-end-of-game/v1/eog-stats-block` przekazuje ekwipunek w polu `player.items` (a nie w `stats.ITEM0..ITEM5`). Dodano `extractEogPlayerItems(...)` (obsługuje `items[]`, opcjonalny 7. slot `roleBoundItem` dla butów z questa roli z Sezonu 16, trinket oraz fallback do `/lol-match-history/v1/games/{gameId}` i starych pól `ITEM0..ITEM6`). Widok `AfterGameView` wyświetla teraz 6 głównych slotów, opcjonalny 7. slot ze złotą ramką i trinket na końcu.
+
+### Usunięto
+- **Całkowicie usunięto Tryb Demo** (przycisk w górnym pasku, opcję w trayu, `demoData.ts`, `toggleDemoMode` i wzmianki w interfejsie). Podgląd nakładki `Tab` (5s) w Ustawieniach działa nadal samodzielnie na przykładowych kwotach do kalibracji.
+
+---
+
 ## [1.3.5] — 2027-01-01
 
 ### Poprawiono

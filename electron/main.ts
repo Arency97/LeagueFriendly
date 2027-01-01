@@ -27,7 +27,6 @@ import { RiotApiService } from './services/riotApi';
 import { emptyLobbyState, LcuClientService } from './services/lcuClient';
 import { emptyLiveGoldState, LiveClientApiPoller } from './services/liveClientApi';
 import { TabTracker } from './services/tabTracker';
-import { buildDemoAfterGame, buildDemoLiveGold, buildDemoLobby } from './services/demoData';
 import { getTranslations } from '../src/shared/i18n';
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
@@ -127,8 +126,6 @@ function getWindowUrl(windowName: 'main' | 'overlay' | 'tab-gold'): string {
 function buildSnapshot(): AppSnapshot {
   const settings = settingsStore.getSettings();
   const staticData = ddragon.getCached();
-  const demo = settings.demoMode;
-  const demoHistory = demo ? buildDemoAfterGame() : [];
   const realHistory = settingsStore.getHistory();
 
   return {
@@ -137,12 +134,12 @@ function buildSnapshot(): AppSnapshot {
     lcu: lcuClient.getStatus(),
     staticDataReady: Boolean(staticData),
     staticVersion: staticData?.version || '16.24.1',
-    lobby: applyManualLaneOrderToLobby(demo ? buildDemoLobby() : lobbyState),
+    lobby: applyManualLaneOrderToLobby(lobbyState),
     activeBuild,
     myMatchBuild,
-    liveGold: applyManualLaneOrderToLiveGold(demo ? buildDemoLiveGold(ddragon) : liveGoldState),
+    liveGold: applyManualLaneOrderToLiveGold(liveGoldState),
     tabOverlay: tabOverlayState,
-    afterGameHistory: demo ? [...demoHistory, ...realHistory] : realHistory,
+    afterGameHistory: realHistory,
     importStatus,
     overlayVisible: Boolean(overlayWindow?.isVisible()),
   };
@@ -162,10 +159,8 @@ function broadcastSnapshot(): void {
 }
 
 function canShowInGameOverlay(): boolean {
-  const settings = settingsStore.getSettings();
   return Boolean(
-    settings.demoMode ||
-      liveGoldState.isActive ||
+    liveGoldState.isActive ||
       lcuClient.getStatus().phase === 'InProgress'
   );
 }
@@ -186,20 +181,6 @@ function applyOverlayHotkey(): void {
     return;
   }
   tabTracker?.setHotkey(settings.overlayHotkey);
-
-  // Only register desktop-wide globalShortcut in Demo Mode so Ctrl+Z never hijacks Undo outside LoL
-  if (!settings.demoMode) return;
-
-  try {
-    const ok = globalShortcut.register(settings.overlayHotkey, () => {
-      toggleOverlayWindow();
-    });
-    if (ok) {
-      registeredHotkey = settings.overlayHotkey;
-    }
-  } catch {
-    // Invalid accelerator
-  }
 }
 
 function toggleOverlayWindow(
@@ -252,11 +233,9 @@ function toggleOverlayWindow(
 function updateTabOverlayWindow(): void {
   if (!tabGoldWindow || tabGoldWindow.isDestroyed()) return;
   const settings = settingsStore.getSettings();
-  const effectiveLive = settings.demoMode ? true : liveGoldState.isActive;
   const shouldShow =
     settings.enableTabGoldOverlay &&
-    effectiveLive &&
-    (tabOverlayState.preview || tabOverlayState.visible);
+    (tabOverlayState.preview || (liveGoldState.isActive && tabOverlayState.visible));
 
   if (shouldShow && tabOverlayState.rect) {
     const rawRect = {
@@ -402,23 +381,6 @@ function rebuildTrayMenu(): void {
       label: t.tray.previewTab,
       click: () => triggerTabPreview(5000),
     },
-    {
-      label: t.tray.demoMode,
-      type: 'checkbox',
-      checked: settings.demoMode,
-      click: (item) => {
-        settingsStore.updateSettings({ demoMode: item.checked });
-        applyOverlayHotkey();
-        if (!item.checked && !canShowInGameOverlay()) {
-          activeBuild = null;
-          myMatchBuild = null;
-          if (overlayWindow?.isVisible()) overlayWindow.hide();
-        }
-        updateTabOverlayWindow();
-        broadcastSnapshot();
-        rebuildTrayMenu();
-      },
-    },
     { type: 'separator' },
     {
       label: t.tray.quit,
@@ -504,7 +466,7 @@ function registerIpcHandlers(): void {
     const prev = settingsStore.getSettings();
     const flashLocked = isFlashSlotLocked(
       lcuClient.getStatus().phase,
-      liveGoldState.isActive || prev.demoMode
+      liveGoldState.isActive
     );
     const effectivePartial: Partial<AppSettings> = { ...partial };
     if (flashLocked && effectivePartial.flashSlot !== undefined) {
@@ -575,24 +537,6 @@ function registerIpcHandlers(): void {
 
     broadcastSnapshot();
     return updated;
-  });
-
-  ipcMain.handle('lf:toggleDemoMode', async (_ev, enabled: boolean) => {
-    settingsStore.updateSettings({ demoMode: enabled });
-    applyOverlayHotkey();
-    if (enabled) {
-      const b = await fetchBuildFor(103, 'mid', false, false).catch(() => null);
-      if (b) myMatchBuild = b;
-    } else if (!canShowInGameOverlay()) {
-      activeBuild = null;
-      myMatchBuild = null;
-      if (overlayWindow?.isVisible()) {
-        overlayWindow.hide();
-      }
-    }
-    updateTabOverlayWindow();
-    rebuildTrayMenu();
-    broadcastSnapshot();
   });
 
   ipcMain.handle('lf:toggleOverlay', (_ev, visible?: boolean) => {
@@ -675,7 +619,7 @@ function registerIpcHandlers(): void {
   ipcMain.handle('lf:testRiotApiKey', () => riotApi.testKey());
 
   ipcMain.handle('lf:swapLobbyPlayers', (_ev, team: 'blue' | 'red', idxA: number, idxB: number) => {
-    const snapLobby = settingsStore.getSettings().demoMode ? buildDemoLobby() : lobbyState;
+    const snapLobby = lobbyState;
     const len = team === 'blue' ? snapLobby.allies.length : snapLobby.enemies.length;
     if (len < 2 || idxA < 0 || idxB < 0 || idxA >= len || idxB >= len || idxA === idxB) return;
     if (team === 'blue') {
@@ -763,9 +707,7 @@ if (!gotLock) {
     tabTracker = new TabTracker(
       (ev) => {
         if (tabOverlayState.preview) return; // Don't clobber active settings preview
-        const settings = settingsStore.getSettings();
-        const effectiveLive = settings.demoMode ? true : liveGoldState.isActive;
-        if (!effectiveLive && ev.visible) return;
+        if (!liveGoldState.isActive && ev.visible) return;
         tabOverlayState = { visible: ev.visible, preview: false, rect: ev.rect };
         updateTabOverlayWindow();
         broadcastSnapshot();

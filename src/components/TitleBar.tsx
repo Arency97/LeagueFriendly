@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Lock, Minus, Square, X, FlaskConical, Wifi, WifiOff } from 'lucide-react';
+import { Eye, Lock, Minus, Square, X, Wifi, WifiOff } from 'lucide-react';
 import { AppSnapshot, isFlashSlotLocked } from '../shared/types';
 import { getTranslations } from '../shared/i18n';
 
@@ -14,8 +14,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
     'Ctrl'
   );
   const canOpenOverlay = Boolean(
-    snapshot.settings.demoMode ||
-      snapshot.liveGold.isActive ||
+    snapshot.liveGold.isActive ||
       snapshot.lcu.phase === 'InProgress'
   );
   const flashLocked = isFlashSlotLocked(snapshot.lcu.phase, snapshot.liveGold.isActive);
@@ -115,19 +114,6 @@ export const TitleBar: React.FC<TitleBarProps> = ({ snapshot }) => {
             </button>
           ))}
         </div>
-
-        <button
-          onClick={() => void window.leagueFriendly.toggleDemoMode(!snapshot.settings.demoMode)}
-          title={t.titleBar.demoTooltip}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition border ${
-            snapshot.settings.demoMode
-              ? 'bg-hextech-gold/20 border-hextech-gold/60 text-hextech-goldLight'
-              : 'bg-obsidian-800/80 border-obsidian-600 text-slate-300 hover:border-hextech-gold/40'
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5" />
-          <span>Demo</span>
-        </button>
 
         <button
           onClick={() => void window.leagueFriendly.toggleOverlay()}

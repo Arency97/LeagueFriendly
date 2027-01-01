@@ -81,13 +81,12 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
   onOpenBuild,
 }) => {
   const build = snapshot.myMatchBuild;
-  const isInMatchOrDemo = Boolean(
+  const isInMatch = Boolean(
     snapshot.liveGold.isActive ||
-      snapshot.lcu.phase === 'InProgress' ||
-      snapshot.settings.demoMode
+      snapshot.lcu.phase === 'InProgress'
   );
 
-  if (!build || !staticData || !isInMatchOrDemo) return null;
+  if (!build || !staticData || !isInMatch) return null;
 
   const t = getTranslations(snapshot.settings.language);
   const champ = staticData.champions[build.championId];

@@ -3,6 +3,7 @@ const { DataDragonService, normalizePerkIdsForLcu } = require('../dist-electron/
 const { UGGMetaProvider } = require('../dist-electron/electron/services/metaProvider');
 const { analyzePlaystyle } = require('../dist-electron/electron/services/playstyleAnalyzer');
 const { calculateLiveGoldFromPayload, AdcQuestBootMemory } = require('../dist-electron/electron/services/liveClientApi');
+const { extractEogPlayerItems } = require('../dist-electron/electron/services/lcuClient');
 
 async function main() {
   console.log('1) Testing DataDragonService...');
@@ -145,6 +146,19 @@ async function main() {
   const adcUndo = afterUndo.lanes.find((l) => l.blue && l.blue.position === 'BOTTOM').blue;
   assert(!adcUndo.items.some((it) => it.id === 1001), 'undone unconfirmed boots must not be restored');
   console.log('   OK: ADC quest boots restored cleanly, no double-count, shop undo respected');
+
+  console.log('7) Testing extractEogPlayerItems (After-Game items)...');
+  const modernItems = extractEogPlayerItems({
+    items: [3031, 6676, 3036, 3094, 1043, 1036, 3363],
+    roleBoundItem: 3006,
+    stats: {},
+  });
+  assert.deepStrictEqual(modernItems, [3031, 6676, 3036, 3094, 1043, 1036, 3363, 3006]);
+  const legacyItems = extractEogPlayerItems({
+    stats: { ITEM0: 3118, ITEM1: 3020, ITEM2: 4645, ITEM3: 0, ITEM4: 0, ITEM5: 0, ITEM6: 3340 },
+  });
+  assert.deepStrictEqual(legacyItems, [3118, 3020, 4645, 0, 0, 0, 3340]);
+  console.log('   OK: modern items[], roleBoundItem (7th slot), and legacy stats fallback verified');
 
   console.log('\nALL CORE CHECKS PASSED.');
 }

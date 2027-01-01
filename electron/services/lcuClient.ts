@@ -73,6 +73,51 @@ function sortTeamByLane(players: LobbyPlayer[]): LobbyPlayer[] {
   );
 }
 
+/**
+ * Extracts end-of-game item IDs from an LCU eog-stats-block player entry.
+ * LCU exposes `player.items` (0..5 main slots, 6 trinket, optional 7 role-bound slot),
+ * while legacy payloads/match-history may use `player.stats.ITEM0..ITEM6` or `item0..item6`.
+ */
+export function extractEogPlayerItems(player: any): number[] {
+  const s = player?.stats || {};
+  let base: number[] = [];
+
+  if (Array.isArray(player?.items) && player.items.length > 0) {
+    base = player.items.slice(0, 8).map((x: any) => Number(x || 0));
+  } else {
+    const fromStats = [
+      s.ITEM0 ?? s.item0,
+      s.ITEM1 ?? s.item1,
+      s.ITEM2 ?? s.item2,
+      s.ITEM3 ?? s.item3,
+      s.ITEM4 ?? s.item4,
+      s.ITEM5 ?? s.item5,
+      s.ITEM6 ?? s.item6,
+    ].map((x) => Number(x || 0));
+    if (fromStats.some((id) => id > 0)) {
+      base = fromStats;
+    }
+  }
+
+  // Pad at least 7 slots (0..5 main inventory + 6 trinket)
+  while (base.length < 7) base.push(0);
+
+  // Preserve Season 16 role-bound 7th item (e.g. ADC quest boots) at index 7 if present
+  const roleBound = Number(
+    player?.roleBoundItem ??
+      s.ROLE_BOUND_ITEM ??
+      s.roleBoundItem ??
+      base[7] ??
+      0
+  );
+  if (roleBound > 0) {
+    base[7] = roleBound;
+  } else if (base.length > 7 && base[7] === 0) {
+    base = base.slice(0, 7);
+  }
+  return base;
+}
+
 export function emptyLobbyState(phase: GameflowPhase = 'None'): LobbyState {
   return {
     queueId: 0,
@@ -1133,7 +1178,7 @@ export class LcuClientService {
           goldEarned: Number(s.GOLD_EARNED ?? 0),
           damageDealt: Number(s.TOTAL_DAMAGE_DEALT_TO_CHAMPIONS ?? 0),
           visionScore: Number(s.VISION_SCORE ?? 0),
-          items: [s.ITEM0, s.ITEM1, s.ITEM2, s.ITEM3, s.ITEM4, s.ITEM5].map((x) => Number(x || 0)),
+          items: extractEogPlayerItems(p),
           spells: [Number(p.spell1Id ?? 0), Number(p.spell2Id ?? 0)],
           keystoneId: Number(s.PERK0 ?? 0),
           subStyleId: Number(s.PERK_SUB_STYLE ?? 0),
@@ -1145,7 +1190,7 @@ export class LcuClientService {
     const summary: AfterGameSummary = {
       id: gameId,
       timestamp: Date.now(),
-      queueName: QUEUE_NAMES[Number(eog?.queueId ?? 0)] || 'Mecz League of Legends',
+      queueName: QUEUE_NAMES[Number(eog?.queueId || this.currentQueueId || 0)] || 'Mecz League of Legends',
       durationSec: Number(eog?.gameLength ?? 0),
       win,
       localChampionId,
@@ -1156,6 +1201,54 @@ export class LcuClientService {
       source: 'lcu',
     };
     this.callbacks.onAfterGame(summary);
+
+    if (
+      this.creds &&
+      players.length > 0 &&
+      players.every((pl) => pl.items.every((id) => id === 0))
+    ) {
+      void this.enrichAfterGameItemsFromMatchHistory(summary);
+    }
+  }
+
+  private async enrichAfterGameItemsFromMatchHistory(summary: AfterGameSummary): Promise<void> {
+    try {
+      const game = await this.request<any>('GET', `/lol-match-history/v1/games/${summary.id}`);
+      const participants: any[] = Array.isArray(game?.participants) ? game.participants : [];
+      if (participants.length === 0) return;
+
+      let foundAnyItem = false;
+      const updatedPlayers = summary.players.map((pl) => {
+        const expectedTeamId = pl.team === 'blue' ? 100 : 200;
+        const part = participants.find(
+          (pt) => Number(pt?.championId) === pl.championId && Number(pt?.teamId) === expectedTeamId
+        );
+        if (!part?.stats) return pl;
+        const st = part.stats;
+        const items = [
+          st.item0,
+          st.item1,
+          st.item2,
+          st.item3,
+          st.item4,
+          st.item5,
+          st.item6,
+        ].map((x) => Number(x || 0));
+        const roleBound = Number(st.roleBoundItem ?? st.ROLE_BOUND_ITEM ?? 0);
+        if (roleBound > 0) items[7] = roleBound;
+        if (items.some((id) => id > 0)) {
+          foundAnyItem = true;
+          return { ...pl, items };
+        }
+        return pl;
+      });
+
+      if (foundAnyItem) {
+        this.callbacks.onAfterGame({ ...summary, players: updatedPlayers });
+      }
+    } catch {
+      // Non-fatal
+    }
   }
 
   async importRunes(championName: string, build: ChampionBuild): Promise<ImportStatus> {

@@ -29,11 +29,19 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
   const scale = settings.tabOverlayScale || 1;
   const rowGap = settings.tabOverlayRowGap || 7.1;
 
+  const isPreviewSample = tabOverlay.preview && liveGold.lanes.length === 0;
+  const displayBlueTotal = isPreviewSample ? 18500 : liveGold.blueTotalGold;
+  const displayRedTotal = isPreviewSample ? 17500 : liveGold.redTotalGold;
+  const displayTotalDiff = isPreviewSample ? 1000 : liveGold.totalDiff;
+  const displayLanes = isPreviewSample
+    ? [1200, -450, 850, -900, 300].map((diff, slot) => ({ slot, diff }))
+    : liveGold.lanes;
+
   // LoL Tab scoreboard ALWAYS puts ORDER on the left and CHAOS on the right,
   // while coloring YOUR team Sky Blue and ENEMY team Rose Red.
-  const leftIsAlly = liveGold.localPlayerTeam !== 'CHAOS';
-  const leftLeads = liveGold.totalDiff > 0;
-  const rightLeads = liveGold.totalDiff < 0;
+  const leftIsAlly = isPreviewSample ? true : liveGold.localPlayerTeam !== 'CHAOS';
+  const leftLeads = displayTotalDiff > 0;
+  const rightLeads = displayTotalDiff < 0;
   const leadingIsAlly = (leftLeads && leftIsAlly) || (rightLeads && !leftIsAlly);
   const leadingIsEnemy = (leftLeads && !leftIsAlly) || (rightLeads && leftIsAlly);
 
@@ -64,7 +72,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
             className={`font-extrabold tabular-nums ${leftIsAlly ? 'text-sky-300' : 'text-rose-300'}`}
             style={{ textShadow: '0 1px 2px #000' }}
           >
-            {fmtGold(liveGold.blueTotalGold)}
+            {fmtGold(displayBlueTotal)}
           </span>
         </div>
 
@@ -90,7 +98,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
             style={{ textShadow: '0 1px 2px #000' }}
           >
             {leftLeads ? '◀ ' : ''}
-            {fmtAbsGold(liveGold.totalDiff)}
+            {fmtAbsGold(displayTotalDiff)}
             {rightLeads ? ' ▶' : ''}
           </span>
         </div>
@@ -100,7 +108,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
             className={`font-extrabold tabular-nums ${leftIsAlly ? 'text-rose-300' : 'text-sky-300'}`}
             style={{ textShadow: '0 1px 2px #000' }}
           >
-            {fmtGold(liveGold.redTotalGold)}
+            {fmtGold(displayRedTotal)}
           </span>
           <span
             className={`rounded-full shrink-0 ${leftIsAlly ? 'bg-rose-400' : 'bg-sky-400'}`}
@@ -110,7 +118,7 @@ export const TabGoldOverlay: React.FC<TabGoldOverlayProps> = ({ snapshot }) => {
       </div>
 
       {/* 5 High-Contrast Single-Row Lane Gold Badges (positioned cleanly above left trinket, left of center divider) */}
-      {liveGold.lanes.map((lane) => {
+      {displayLanes.map((lane) => {
         const lLeads = lane.diff > 0;
         const rLeads = lane.diff < 0;
         const allyLeads = (lLeads && leftIsAlly) || (rLeads && !leftIsAlly);

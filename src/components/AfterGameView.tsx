@@ -31,9 +31,7 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({
         <Swords className="w-10 h-10 text-hextech-gold/60 mx-auto" />
         <h3 className="text-base font-bold text-slate-100">{t.afterGame.emptyTitle}</h3>
         <p className="text-xs text-slate-400 max-w-md mx-auto">
-          {t.afterGame.emptyBodyPrefix}
-          <strong>{t.afterGame.emptyBodyDemo}</strong>
-          {t.afterGame.emptyBodySuffix}
+          {t.afterGame.emptyBody}
         </p>
       </div>
     );
@@ -96,18 +94,37 @@ export const AfterGameView: React.FC<AfterGameViewProps> = ({
         </div>
 
         <div className="col-span-3 flex items-center justify-end gap-1">
-          {p.items.slice(0, 6).map((itemId, i) =>
+          {Array.from({ length: 6 }, (_, i) => Number(p.items[i] || 0)).map((itemId, i) =>
             itemId > 0 ? (
               <IconImg
                 key={i}
                 src={staticData?.items[itemId]?.iconUrl}
                 alt={staticData?.items[itemId]?.name || String(itemId)}
+                title={staticData?.items[itemId]?.name || String(itemId)}
                 className="w-6 h-6"
                 rounded="rounded border border-obsidian-500"
               />
             ) : (
               <div key={i} className="w-6 h-6 rounded bg-obsidian-900 border border-obsidian-700/60" />
             )
+          )}
+          {Number(p.items[7] || 0) > 0 && (
+            <IconImg
+              src={staticData?.items[p.items[7]]?.iconUrl}
+              alt={staticData?.items[p.items[7]]?.name || String(p.items[7])}
+              title={staticData?.items[p.items[7]]?.name || String(p.items[7])}
+              className="w-6 h-6"
+              rounded="rounded border border-hextech-gold/60"
+            />
+          )}
+          {Number(p.items[6] || 0) > 0 && (
+            <IconImg
+              src={staticData?.items[p.items[6]]?.iconUrl}
+              alt={staticData?.items[p.items[6]]?.name || String(p.items[6])}
+              title={staticData?.items[p.items[6]]?.name || String(p.items[6])}
+              className="w-5 h-5 ml-0.5 shrink-0"
+              rounded="rounded-full border border-obsidian-500"
+            />
           )}
         </div>
       </div>

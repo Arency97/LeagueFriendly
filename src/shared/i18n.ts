@@ -16,7 +16,6 @@ export interface Translations {
   };
   titleBar: {
     waitingLol: string;
-    demoTooltip: string;
     flashTooltip: string;
     flashLockedTooltip: string;
     overlayOpenTooltip: (hotkey: string) => string;
@@ -50,9 +49,7 @@ export interface Translations {
     rankedBannerTitle: string;
     rankedBannerBody: string;
     emptyTitle: string;
-    emptyBodyPrefix: string;
-    emptyBodyDemo: string;
-    emptyBodySuffix: string;
+    emptyBody: string;
     defaultQueue: string;
     swapPrompt: string;
     resetOrder: string;
@@ -115,9 +112,7 @@ export interface Translations {
   };
   afterGame: {
     emptyTitle: string;
-    emptyBodyPrefix: string;
-    emptyBodyDemo: string;
-    emptyBodySuffix: string;
+    emptyBody: string;
     victoryShort: string;
     defeatShort: string;
     victory: string;
@@ -175,7 +170,6 @@ export interface Translations {
     openApp: string;
     toggleOverlay: (hotkey: string) => string;
     previewTab: string;
-    demoMode: string;
     quit: string;
   };
 }
@@ -194,11 +188,10 @@ const PL: Translations = {
   },
   titleBar: {
     waitingLol: 'Oczekiwanie na klienta LoL',
-    demoTooltip: 'Przełącz tryb podglądu z przykładowymi danymi (bez uruchamiania LoL-a)',
     flashTooltip: 'Szybkie przełączenie klawisza Błysku (Flash D / F)',
     flashLockedTooltip: 'Pozycja Błysku (D/F) jest zablokowana po fazie wyboru bohaterów (w trakcie meczu)',
     overlayOpenTooltip: (hk) => `Otwórz/ukryj nakładkę w grze (${hk})`,
-    overlayDisabledTooltip: 'Nakładka dostępna tylko podczas aktywnej gry LoL (lub w Trybie Demo)',
+    overlayDisabledTooltip: 'Nakładka dostępna tylko podczas aktywnej gry LoL',
     minimize: 'Minimalizuj',
     maximize: 'Maksymalizuj',
     hideToTray: 'Ukryj do zasobnika systemowego',
@@ -241,10 +234,8 @@ const PL: Translations = {
     rankedBannerBody:
       'Riot Games ukrywa tożsamość graczy w ekranie wyboru bohaterów. LeagueFriendly w pełni respektuje tę zasadę i nie próbuje jej omijać. Statystyki i style gry są widoczne w trybach Normal i ARAM oraz po starcie gry.',
     emptyTitle: 'Czekam na lobby lub grę League of Legends',
-    emptyBodyPrefix:
-      'Uruchom klienta LoL i wejdź do wyboru bohaterów (Normal/ARAM), aby zobaczyć rangi i style gry, albo włącz ',
-    emptyBodyDemo: 'Tryb Demo',
-    emptyBodySuffix: ' na górnym pasku, żeby przetestować wszystkie funkcje od razu.',
+    emptyBody:
+      'Uruchom klienta LoL i wejdź do wyboru bohaterów (Normal/ARAM) lub meczu, aby zobaczyć rangi, style gry i różnicę złota.',
     defaultQueue: 'Wybór bohaterów',
     swapPrompt: 'Wybierz drugiego gracza z tej samej drużyny, aby zamienić linie',
     resetOrder: 'Resetuj układ',
@@ -307,10 +298,8 @@ const PL: Translations = {
   },
   afterGame: {
     emptyTitle: 'Brak zapisanych podsumowań meczów',
-    emptyBodyPrefix:
-      'Po zakończeniu meczu LeagueFriendly automatycznie zapisze tutaj zwięzły ekran podsumowania. Możesz też włączyć ',
-    emptyBodyDemo: 'Tryb Demo',
-    emptyBodySuffix: ', aby zobaczyć przykładowy feed po grze.',
+    emptyBody:
+      'Po zakończeniu meczu LeagueFriendly automatycznie zapisze tutaj zwięzłe podsumowanie wraz z przedmiotami i statystykami.',
     victoryShort: 'Wygrana',
     defeatShort: 'Porażka',
     victory: 'WYGRANA',
@@ -378,7 +367,6 @@ const PL: Translations = {
     openApp: 'Otwórz LeagueFriendly',
     toggleOverlay: (hk) => `Nakładka w grze (${hk})`,
     previewTab: 'Podgląd nakładki Tab (5s)',
-    demoMode: 'Tryb Demo',
     quit: 'Zakończ',
   },
 };
@@ -397,11 +385,10 @@ const EN: Translations = {
   },
   titleBar: {
     waitingLol: 'Waiting for LoL Client',
-    demoTooltip: 'Toggle preview mode with sample data (no LoL required)',
     flashTooltip: 'Quickly switch Flash key (D / F)',
     flashLockedTooltip: 'Flash key (D/F) is locked after Champion Select (during a match)',
     overlayOpenTooltip: (hk) => `Show/hide in-game overlay (${hk})`,
-    overlayDisabledTooltip: 'Overlay is available only during an active LoL match (or Demo Mode)',
+    overlayDisabledTooltip: 'Overlay is available only during an active LoL match',
     minimize: 'Minimize',
     maximize: 'Maximize',
     hideToTray: 'Hide to system tray',
@@ -444,10 +431,8 @@ const EN: Translations = {
     rankedBannerBody:
       'Riot Games hides player identities during Ranked Champion Select. LeagueFriendly strictly respects this policy and never bypasses it. Ranks and playstyle tags appear in Normal/ARAM lobbies and once a Ranked match starts.',
     emptyTitle: 'Waiting for a League of Legends lobby or match',
-    emptyBodyPrefix:
-      'Launch the LoL client and enter Champion Select (Normal/ARAM) to see ranks and playstyle tags, or enable ',
-    emptyBodyDemo: 'Demo Mode',
-    emptyBodySuffix: ' in the top bar to preview everything right now.',
+    emptyBody:
+      'Launch the LoL client and enter Champion Select (Normal/ARAM) or a match to see ranks, playstyle tags, and item gold.',
     defaultQueue: 'Champion Select',
     swapPrompt: 'Click another player on the same team to swap lanes',
     resetOrder: 'Reset Order',
@@ -510,10 +495,8 @@ const EN: Translations = {
   },
   afterGame: {
     emptyTitle: 'No saved match summaries yet',
-    emptyBodyPrefix:
-      'After a match finishes, LeagueFriendly automatically saves a concise summary here. You can also turn on ',
-    emptyBodyDemo: 'Demo Mode',
-    emptyBodySuffix: ' to preview an example post-game feed.',
+    emptyBody:
+      'After a match finishes, LeagueFriendly automatically saves a concise summary here with items and stats.',
     victoryShort: 'Victory',
     defeatShort: 'Defeat',
     victory: 'VICTORY',
@@ -581,7 +564,6 @@ const EN: Translations = {
     openApp: 'Open LeagueFriendly',
     toggleOverlay: (hk) => `In-game overlay (${hk})`,
     previewTab: 'Preview Tab overlay (5s)',
-    demoMode: 'Demo Mode',
     quit: 'Quit',
   },
 };
