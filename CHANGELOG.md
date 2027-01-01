@@ -12,6 +12,13 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.3.2] — 2027-01-01
+
+### Zmieniono
+- Usunięto licznik przedmiotów (`6`/`7`) obok etykiety **`BUILD`** w przypiętym pasku `StickyMatchBar` — zostało samo czytelne `BUILD`.
+
+---
+
 ## [1.3.1] — 2027-01-01
 
 ### Poprawiono

@@ -130,14 +130,9 @@ export const StickyMatchBar: React.FC<StickyMatchBarProps> = ({
 
       {/* Center: Ordered Final Build (6 items, or 7 for ADC) */}
       <div className="flex items-center gap-1.5 flex-wrap justify-center">
-        <div className="flex items-center gap-1 mr-1">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-            {t.stickyBar.build}
-          </span>
-          <span className="px-1 rounded bg-hextech-gold/15 border border-hextech-gold/40 text-[9px] font-extrabold text-hextech-gold">
-            {finalItems.length}
-          </span>
-        </div>
+        <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+          {t.stickyBar.build}
+        </span>
         {finalItems.map((itemId, idx) => {
           const item = staticData.items[itemId];
           const owned = ownedIds.has(itemId);
