@@ -6,6 +6,7 @@ import { LobbyView } from '../components/LobbyView';
 import { MetaView } from '../components/MetaView';
 import { AfterGameView } from '../components/AfterGameView';
 import { SettingsView } from '../components/SettingsView';
+import { StickyMatchBar } from '../components/StickyMatchBar';
 
 interface MainAppProps {
   snapshot: AppSnapshot | null;
@@ -87,36 +88,43 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
           </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-5 bg-[radial-gradient(ellipse_at_top_right,rgba(10,200,185,0.06),transparent_45%),radial-gradient(ellipse_at_bottom_left,rgba(200,170,110,0.05),transparent_50%)]">
-          {tab === 'lobby' && (
-            <LobbyView
-              lobby={snapshot.lobby}
-              liveGold={snapshot.liveGold}
-              staticData={staticData}
-              onInspectChampion={(id, r) => void handleInspectChampion(id, r)}
-            />
-          )}
-          {tab === 'meta' && (
-            <MetaView
-              staticData={staticData}
-              activeBuild={snapshot.activeBuild}
-              flashSlot={snapshot.settings.flashSlot}
-              importStatus={snapshot.importStatus}
-              liveGold={snapshot.liveGold}
-              onSelectBuild={async (id, r, force) => {
-                await window.leagueFriendly.getChampionBuild(id, r, force);
-              }}
-              onImport={handleImport}
-            />
-          )}
-          {tab === 'after' && (
-            <AfterGameView history={snapshot.afterGameHistory} staticData={staticData} />
-          )}
-          {tab === 'settings' && (
-            <SettingsView settings={snapshot.settings} onUpdate={handleUpdateSettings} />
-          )}
-        </main>
+        {/* Main Content Column */}
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+          <StickyMatchBar
+            snapshot={snapshot}
+            staticData={staticData}
+            onOpenBuild={(id, r) => void handleInspectChampion(id, r)}
+          />
+          <main className="flex-1 overflow-y-auto p-5 bg-[radial-gradient(ellipse_at_top_right,rgba(10,200,185,0.06),transparent_45%),radial-gradient(ellipse_at_bottom_left,rgba(200,170,110,0.05),transparent_50%)]">
+            {tab === 'lobby' && (
+              <LobbyView
+                lobby={snapshot.lobby}
+                liveGold={snapshot.liveGold}
+                staticData={staticData}
+                onInspectChampion={(id, r) => void handleInspectChampion(id, r)}
+              />
+            )}
+            {tab === 'meta' && (
+              <MetaView
+                staticData={staticData}
+                activeBuild={snapshot.activeBuild}
+                flashSlot={snapshot.settings.flashSlot}
+                importStatus={snapshot.importStatus}
+                liveGold={snapshot.liveGold}
+                onSelectBuild={async (id, r, force) => {
+                  await window.leagueFriendly.getChampionBuild(id, r, force);
+                }}
+                onImport={handleImport}
+              />
+            )}
+            {tab === 'after' && (
+              <AfterGameView history={snapshot.afterGameHistory} staticData={staticData} />
+            )}
+            {tab === 'settings' && (
+              <SettingsView settings={snapshot.settings} onUpdate={handleUpdateSettings} />
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

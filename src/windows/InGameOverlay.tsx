@@ -4,6 +4,7 @@ import { AppSnapshot, RoleKey, StaticGameData } from '../shared/types';
 import { LobbyView } from '../components/LobbyView';
 import { BuildPanel } from '../components/BuildPanel';
 import { MetaView } from '../components/MetaView';
+import { StickyMatchBar } from '../components/StickyMatchBar';
 
 interface InGameOverlayProps {
   snapshot: AppSnapshot | null;
@@ -181,6 +182,16 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
             </button>
           </div>
         </header>
+
+        <StickyMatchBar
+          snapshot={snapshot}
+          staticData={staticData}
+          compact
+          onOpenBuild={async (id, r) => {
+            await window.leagueFriendly.getChampionBuild(id, r);
+            setTab('build');
+          }}
+        />
 
         <div className="flex-1 overflow-y-auto p-3">
           {tab === 'lobby' && (

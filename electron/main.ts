@@ -67,6 +67,7 @@ let tabTracker: TabTracker;
 let lobbyState: LobbyState = emptyLobbyState();
 let liveGoldState: LiveGameGoldState = emptyLiveGoldState();
 let activeBuild: ChampionBuild | null = null;
+let myMatchBuild: ChampionBuild | null = null;
 let importStatus: ImportStatus | null = null;
 let tabOverlayState: TabOverlayState = { visible: false, preview: false, rect: null };
 let previewTimer: NodeJS.Timeout | null = null;
@@ -133,6 +134,7 @@ function buildSnapshot(): AppSnapshot {
     staticVersion: staticData?.version || '16.24.1',
     lobby: applyManualLaneOrderToLobby(demo ? buildDemoLobby() : lobbyState),
     activeBuild,
+    myMatchBuild,
     liveGold: applyManualLaneOrderToLiveGold(demo ? buildDemoLiveGold(ddragon) : liveGoldState),
     tabOverlay: tabOverlayState,
     afterGameHistory: demo ? [...demoHistory, ...realHistory] : realHistory,
@@ -542,9 +544,13 @@ function registerIpcHandlers(): void {
     settingsStore.updateSettings({ demoMode: enabled });
     applyOverlayHotkey();
     if (enabled) {
-      await fetchBuildFor(103, 'mid').catch(() => {});
-    } else if (!canShowInGameOverlay() && overlayWindow?.isVisible()) {
-      overlayWindow.hide();
+      const b = await fetchBuildFor(103, 'mid').catch(() => null);
+      if (b) myMatchBuild = b;
+    } else if (!canShowInGameOverlay()) {
+      myMatchBuild = null;
+      if (overlayWindow?.isVisible()) {
+        overlayWindow.hide();
+      }
     }
     updateTabOverlayWindow();
     broadcastSnapshot();
@@ -685,17 +691,25 @@ if (!gotLock) {
         tabTracker.start();
         lcuClient.ensureInGameScoutedFromLiveData(state);
         if (state.activePlayerChampionId > 0) {
-          const role = (state.activePlayerRole || 'mid') as RoleKey;
+          const role = (state.activePlayerRole || lobbyState.myRole || 'mid') as RoleKey;
           const key = `${state.activePlayerChampionId}:${role}`;
           if (key !== autoLoadedLiveChampKey) {
             autoLoadedLiveChampKey = key;
-            void fetchBuildFor(state.activePlayerChampionId, role).catch(() => {});
+            void fetchBuildFor(state.activePlayerChampionId, role)
+              .then((b) => {
+                myMatchBuild = b;
+                broadcastSnapshot();
+              })
+              .catch(() => {});
           }
         }
       } else {
         autoLoadedLiveChampKey = '';
-        if (!canShowInGameOverlay() && overlayWindow?.isVisible()) {
-          overlayWindow.hide();
+        if (!canShowInGameOverlay()) {
+          myMatchBuild = null;
+          if (overlayWindow?.isVisible()) {
+            overlayWindow.hide();
+          }
         }
       }
       updateTabOverlayWindow();

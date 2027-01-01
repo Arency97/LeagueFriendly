@@ -197,6 +197,7 @@ export interface ChampionBuild {
   fourthItemOptions: BuildItemOption[];
   fifthItemOptions: BuildItemOption[];
   sixthItemOptions: BuildItemOption[];
+  seventhItemOptions?: BuildItemOption[];
   skillOrder: string[]; // Length 18
   skillMaxOrder: string; // e.g. 'QWE'
   counters: BuildCounter[];
@@ -328,6 +329,7 @@ export interface AppSnapshot {
   staticVersion: string;
   lobby: LobbyState;
   activeBuild: ChampionBuild | null;
+  myMatchBuild: ChampionBuild | null;
   liveGold: LiveGameGoldState;
   tabOverlay: TabOverlayState;
   afterGameHistory: AfterGameSummary[];

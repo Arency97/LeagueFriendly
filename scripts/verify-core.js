@@ -33,6 +33,12 @@ async function main() {
     `   OK ARAM: source=${ahriAram.source}, WR=${ahriAram.winRate}%, perks=[${ahriAram.selectedPerkIds.join(',')}]`
   );
 
+  const jinxAdc = await meta.getBuild(222, 'adc', staticData.version, staticData.runeTrees, true);
+  assert(Array.isArray(jinxAdc.seventhItemOptions) && jinxAdc.seventhItemOptions.length > 0, 'Expected ADC 7th item options from u.gg');
+  console.log(
+    `   OK Jinx ADC 7th item: source=${jinxAdc.source}, core=[${jinxAdc.coreItems.join(',')}], 7th=[${jinxAdc.seventhItemOptions.map((o) => o.id).join(',')}]`
+  );
+
   console.log('3) Testing normalizePerkIdsForLcu ordering...');
   const norm = normalizePerkIdsForLcu(
     staticData.runeTrees,

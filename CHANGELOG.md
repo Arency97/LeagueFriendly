@@ -12,6 +12,17 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.2.0] — 2027-01-01
+
+### Dodano
+- **Przypięty pasek szybkiego podglądu w grze (`StickyMatchBar`)** — widoczny na samej górze **każdej zakładki** (zarówno w głównym oknie, jak i w nakładce `Ctrl + Z`) podczas aktywnej gry i w Trybie Demo:
+  - **Ikona Twojej postaci** (z oznaczeniem roli; kliknięcie przenosi do pełnego buildu),
+  - **Finalny build w kolejności** — **6 najpopularniejszych przedmiotów** (dla **ADC 7 przedmiotów**, pobieranych na żywo z `u.gg`) z zielonym znacznikiem przy itemkach, które masz już w ekwipunku,
+  - **Kolejność maxowania skilli (`Q › W › E`)** bez rozbicia na poziomy.
+- Obsługę **7. przedmiotu dla ADC** (`seventhItemOptions`) w `metaProvider.ts` (sortowanie opcji po popularności).
+
+---
+
 ## [1.1.1] — 2027-01-01
 
 ### Poprawiono

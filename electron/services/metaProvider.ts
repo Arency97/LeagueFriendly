@@ -121,7 +121,8 @@ function parseItemOptions(raw: any): BuildItemOption[] {
       };
     })
     .filter((opt) => opt.id > 0 && opt.matches > 0)
-    .slice(0, 4);
+    .sort((a, b) => b.matches - a.matches)
+    .slice(0, 5);
 }
 
 interface MetaCacheFile {
@@ -234,6 +235,10 @@ export class FallbackMetaProvider {
       fourthItemOptions: p.fourth.map((id) => ({ id, winRate: 52.0, matches: 0 })),
       fifthItemOptions: p.fourth.map((id) => ({ id, winRate: 53.0, matches: 0 })),
       sixthItemOptions: p.fourth.map((id) => ({ id, winRate: 54.0, matches: 0 })),
+      seventhItemOptions:
+        role === 'adc'
+          ? [3072, 3139, 3026].map((id) => ({ id, winRate: 55.0, matches: 0 }))
+          : [],
       skillOrder,
       skillMaxOrder: p.skills,
       counters: [],
@@ -370,6 +375,7 @@ export class UGGMetaProvider implements IMetaProvider {
       const fourthItemOptions = parseItemOptions(lateItemsBlock?.[0]);
       const fifthItemOptions = parseItemOptions(lateItemsBlock?.[1]);
       const sixthItemOptions = parseItemOptions(lateItemsBlock?.[2]);
+      const seventhItemOptions = role === 'adc' ? parseItemOptions(lateItemsBlock?.[6]) : [];
 
       const wins = Number(recordBlock?.[0] ?? 0);
       const matches = Number(recordBlock?.[1] ?? 0);
@@ -440,6 +446,7 @@ export class UGGMetaProvider implements IMetaProvider {
         fourthItemOptions,
         fifthItemOptions,
         sixthItemOptions,
+        seventhItemOptions,
         skillOrder,
         skillMaxOrder,
         counters,
