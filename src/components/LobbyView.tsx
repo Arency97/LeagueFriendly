@@ -1,5 +1,15 @@
-import React from 'react';
-import { Coins, Lock, ShieldAlert, Swords, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Coins,
+  Lock,
+  RotateCcw,
+  ShieldAlert,
+  Swords,
+  Users,
+} from 'lucide-react';
 import { LiveGameGoldState, LobbyPlayer, LobbyState, RoleKey, StaticGameData } from '../shared/types';
 import { IconImg } from './IconImg';
 
@@ -20,7 +30,7 @@ const TIER_COLORS: Record<string, string> = {
   EMERALD: 'text-emerald-300 border-emerald-500/50 bg-emerald-950/50',
   DIAMOND: 'text-sky-300 border-sky-400/60 bg-sky-950/50',
   MASTER: 'text-purple-300 border-purple-500/60 bg-purple-950/50',
-  GRANDMASTER: 'text-rose-300 border-rose-500/60 bg-rose-950/50',
+  GRANDMASTER: 'text-rose-300 border-rose-500/50 bg-rose-950/50',
   CHALLENGER: 'text-hextech-goldLight border-hextech-gold bg-hextech-gold/20',
   HIDDEN: 'text-slate-400 border-obsidian-500 bg-obsidian-800/80',
   UNRANKED: 'text-slate-400 border-obsidian-500 bg-obsidian-800/80',
@@ -45,9 +55,8 @@ function fmtGold(v: number): string {
   return `${v.toLocaleString('pl-PL')}g`;
 }
 
-function fmtDiff(diff: number): string {
-  const sign = diff > 0 ? '+' : '';
-  return `${sign}${diff.toLocaleString('pl-PL')}g`;
+function fmtAbsGold(v: number): string {
+  return `${Math.abs(v).toLocaleString('pl-PL')}g`;
 }
 
 function fmtTime(sec: number): string {
@@ -63,27 +72,89 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   compact = false,
   onInspectChampion,
 }) => {
-  const renderPlayerCard = (p: LobbyPlayer) => {
+  const [swapPending, setSwapPending] = useState<{ team: 'blue' | 'red'; idx: number } | null>(null);
+
+  const handleSwapClick = (e: React.MouseEvent, team: 'blue' | 'red', idx: number) => {
+    e.stopPropagation();
+    if (!swapPending || swapPending.team !== team) {
+      setSwapPending({ team, idx });
+      return;
+    }
+    if (swapPending.idx === idx) {
+      setSwapPending(null);
+      return;
+    }
+    void window.leagueFriendly.swapLobbyPlayers(team, swapPending.idx, idx);
+    setSwapPending(null);
+  };
+
+  const handleMove = (e: React.MouseEvent, team: 'blue' | 'red', idx: number, dir: -1 | 1, len: number) => {
+    e.stopPropagation();
+    const target = idx + dir;
+    if (target < 0 || target >= len) return;
+    setSwapPending(null);
+    void window.leagueFriendly.swapLobbyPlayers(team, idx, target);
+  };
+
+  const renderPlayerCard = (p: LobbyPlayer, idx: number, teamLen: number) => {
     const champ = staticData?.champions[p.championId];
     const sp1 = staticData?.spells[p.spell1Id];
     const sp2 = staticData?.spells[p.spell2Id];
     const tierClass = TIER_COLORS[p.tier] || TIER_COLORS.UNRANKED;
+    const isSwapSelected = swapPending?.team === p.team && swapPending.idx === idx;
+    const isLowLevelSmurf = p.summonerLevel > 0 && p.summonerLevel < 55;
 
     return (
       <div
-        key={`${p.team}-${p.cellId}`}
+        key={`${p.team}-${p.cellId}-${idx}`}
         onClick={() => {
           if (p.championId > 0 && onInspectChampion) {
             onInspectChampion(p.championId, (p.assignedPosition || 'mid') as RoleKey);
           }
         }}
-        className={`rounded-xl ${compact ? 'p-2' : 'p-2.5'} border transition cursor-pointer ${
-          p.isLocalPlayer
+        className={`group rounded-xl ${compact ? 'p-2' : 'p-2.5'} border transition cursor-pointer ${
+          isSwapSelected
+            ? 'bg-hextech-cyan/15 border-hextech-cyan ring-1 ring-hextech-cyan'
+            : p.isLocalPlayer
             ? 'bg-hextech-gold/10 border-hextech-gold/55'
             : 'bg-obsidian-800/80 border-obsidian-600/60 hover:border-obsidian-500'
         }`}
       >
         <div className={`flex items-center ${compact ? 'gap-2' : 'gap-2.5'}`}>
+          {/* Tiny manual reorder / swap controls */}
+          <div className="flex flex-col items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={(e) => handleMove(e, p.team, idx, -1, teamLen)}
+              disabled={idx === 0}
+              title="Przesuń wyżej"
+              className="p-0.5 rounded text-slate-500 hover:text-hextech-cyan disabled:opacity-20 transition"
+            >
+              <ArrowUp className="w-2.5 h-2.5" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleSwapClick(e, p.team, idx)}
+              title="Kliknij, aby zamienić liniami z innym graczem w tej drużynie"
+              className={`p-0.5 rounded transition ${
+                isSwapSelected
+                  ? 'bg-hextech-cyan text-obsidian-950'
+                  : 'text-slate-500 hover:text-hextech-goldLight'
+              }`}
+            >
+              <ArrowUpDown className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleMove(e, p.team, idx, 1, teamLen)}
+              disabled={idx === teamLen - 1}
+              title="Przesuń niżej"
+              className="p-0.5 rounded text-slate-500 hover:text-hextech-cyan disabled:opacity-20 transition"
+            >
+              <ArrowDown className="w-2.5 h-2.5" />
+            </button>
+          </div>
+
           <div className="relative shrink-0">
             <IconImg
               src={champ?.iconUrl}
@@ -105,42 +176,71 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-xs font-bold text-slate-100 truncate">
-                  {p.displayName}
-                </span>
-                {p.tagLine && !p.isHiddenRanked && (
-                  <span className="text-[10px] text-slate-500 shrink-0">#{p.tagLine}</span>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs font-bold text-slate-100 truncate">
+                    {p.displayName}
+                  </span>
+                  {p.tagLine && !p.isHiddenRanked && (
+                    <span className="text-[10px] text-slate-500 shrink-0">#{p.tagLine}</span>
+                  )}
+                </div>
+                {!p.isHiddenRanked && (
+                  <div className="flex items-center gap-2.5 mt-0.5 text-[10px] tabular-nums text-slate-400">
+                    {p.winRate > 0 && (
+                      <span
+                        className={
+                          p.winRate >= 52
+                            ? 'text-emerald-300 font-semibold'
+                            : p.winRate <= 47
+                            ? 'text-rose-300 font-semibold'
+                            : 'text-slate-300'
+                        }
+                      >
+                        WR {p.winRate.toFixed(1)}%
+                      </span>
+                    )}
+                    {p.recentGamesCount > 0 && (
+                      <span>
+                        KDA {p.avgKills.toFixed(1)}/{p.avgDeaths.toFixed(1)}/{p.avgAssists.toFixed(1)}
+                      </span>
+                    )}
+                    {p.avgCsPerMin > 0 && <span>{p.avgCsPerMin.toFixed(1)} CS/m</span>}
+                    {p.avgVisionPerMin > 0 && <span>{p.avgVisionPerMin.toFixed(1)} Wiz/m</span>}
+                  </div>
                 )}
               </div>
-              {p.isHiddenRanked ? (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border text-slate-400 border-obsidian-500 bg-obsidian-900">
-                  <Lock className="w-2.5 h-2.5" /> Ukryty
-                </span>
-              ) : (
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${tierClass}`}>
-                  {p.tier === 'UNRANKED' ? 'Unranked' : `${p.tier} ${p.division}`}
-                </span>
-              )}
-            </div>
 
-            {!p.isHiddenRanked && (
-              <div className="flex items-center gap-3 mt-0.5 text-[10px] tabular-nums text-slate-400">
-                {p.winRate > 0 && (
-                  <span className={p.winRate >= 52 ? 'text-emerald-300 font-semibold' : p.winRate <= 47 ? 'text-rose-300 font-semibold' : 'text-slate-300'}>
-                    WR {p.winRate.toFixed(1)}%
+              {/* Rank badge + Account level right underneath */}
+              <div className="flex flex-col items-end shrink-0 gap-0.5">
+                {p.isHiddenRanked ? (
+                  <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border text-slate-400 border-obsidian-500 bg-obsidian-900">
+                    <Lock className="w-2.5 h-2.5" /> Ukryty
+                  </span>
+                ) : (
+                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${tierClass}`}>
+                    {p.tier === 'UNRANKED' ? 'Unranked' : `${p.tier} ${p.division}`}
                   </span>
                 )}
-                {p.recentGamesCount > 0 && (
-                  <span>
-                    KDA {p.avgKills.toFixed(1)}/{p.avgDeaths.toFixed(1)}/{p.avgAssists.toFixed(1)}
+                {!p.isHiddenRanked && p.summonerLevel > 0 && (
+                  <span
+                    className={`text-[9px] font-bold tabular-nums px-1 rounded ${
+                      isLowLevelSmurf
+                        ? 'text-amber-300 bg-amber-500/15 border border-amber-500/40'
+                        : 'text-slate-400'
+                    }`}
+                    title={
+                      isLowLevelSmurf
+                        ? 'Konto o niskim poziomie (możliwy smurf / nowe konto)'
+                        : `Poziom konta: ${p.summonerLevel}`
+                    }
+                  >
+                    Poz. {p.summonerLevel}
                   </span>
                 )}
-                {p.avgCsPerMin > 0 && <span>{p.avgCsPerMin.toFixed(1)} CS/m</span>}
-                {p.avgVisionPerMin > 0 && <span>{p.avgVisionPerMin.toFixed(1)} Wiz/m</span>}
               </div>
-            )}
+            </div>
 
             {p.playstyleTags.length > 0 && (
               <div className={`flex items-center gap-1 flex-wrap ${compact ? 'mt-1' : 'mt-1.5'}`}>
@@ -164,10 +264,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const hasLobby = lobby.allies.length > 0 || lobby.enemies.length > 0;
   const totalCombined = Math.max(1, liveGold.blueTotalGold + liveGold.redTotalGold);
   const bluePct = (liveGold.blueTotalGold / totalCombined) * 100;
+  const blueTotalLeads = liveGold.totalDiff > 0;
+  const redTotalLeads = liveGold.totalDiff < 0;
 
   return (
     <div className={compact ? 'space-y-2.5' : 'space-y-4'}>
-      {/* Live Item Gold Summary */}
+      {/* Live Item Gold Summary (NO + / - signs, colored by leading team) */}
       {liveGold.isActive && (
         <div className={`lf-card-gold rounded-xl ${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -190,12 +292,16 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <span className="text-sky-300">{fmtGold(liveGold.blueTotalGold)}</span>
               <span
                 className={`px-2 py-0.5 rounded border ${
-                  liveGold.totalDiff >= 0
-                    ? 'bg-sky-500/15 border-sky-400/50 text-sky-200'
-                    : 'bg-rose-500/15 border-rose-400/50 text-rose-200'
+                  blueTotalLeads
+                    ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
+                    : redTotalLeads
+                    ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
+                    : 'bg-obsidian-800 border-obsidian-500 text-slate-200'
                 }`}
               >
-                {fmtDiff(liveGold.totalDiff)}
+                {blueTotalLeads ? '◀ ' : ''}
+                {fmtAbsGold(liveGold.totalDiff)}
+                {redTotalLeads ? ' ▶' : ''}
               </span>
               <span className="text-rose-300">{fmtGold(liveGold.redTotalGold)}</span>
             </div>
@@ -212,6 +318,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             {liveGold.lanes.map((lane) => {
               const bChamp = lane.blue ? staticData?.champions[lane.blue.championId] : undefined;
               const rChamp = lane.red ? staticData?.champions[lane.red.championId] : undefined;
+              const bLeads = lane.diff > 0;
+              const rLeads = lane.diff < 0;
               return (
                 <div
                   key={lane.slot}
@@ -221,14 +329,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                     <span className="text-[10px] font-bold text-slate-400">{lane.label}</span>
                     <span
                       className={`text-[10px] font-extrabold tabular-nums ${
-                        lane.diff > 0
-                          ? 'text-sky-300'
-                          : lane.diff < 0
-                          ? 'text-rose-300'
-                          : 'text-slate-400'
+                        bLeads ? 'text-sky-300' : rLeads ? 'text-rose-300' : 'text-slate-400'
                       }`}
                     >
-                      {fmtDiff(lane.diff)}
+                      {bLeads ? '◀ ' : ''}
+                      {fmtAbsGold(lane.diff)}
+                      {rLeads ? ' ▶' : ''}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-1">
@@ -274,47 +380,67 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <Swords className="w-4 h-4 text-hextech-cyan" />
               <h2 className="text-sm font-bold text-slate-100">
                 {lobby.queueName || 'Wybór bohaterów'}
               </h2>
+              {swapPending && (
+                <span className="text-[10px] font-bold text-hextech-cyan bg-hextech-cyan/15 border border-hextech-cyan/50 px-2 py-0.5 rounded-full">
+                  Wybierz drugiego gracza z tej samej drużyny, aby zamienić linie
+                </span>
+              )}
             </div>
 
-            {(lobby.bansBlue.length > 0 || lobby.bansRed.length > 0) && (
-              <div className="flex items-center gap-3 text-[10px] text-slate-400">
-                {lobby.bansBlue.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    <span>Bany niebiescy:</span>
-                    {lobby.bansBlue.map((id, i) => (
-                      <IconImg
-                        key={i}
-                        src={staticData?.champions[id]?.iconUrl}
-                        alt={staticData?.champions[id]?.name || ''}
-                        className="w-5 h-5 grayscale opacity-80"
-                        rounded="rounded"
-                      />
-                    ))}
-                  </div>
-                )}
-                {lobby.bansRed.length > 0 && (
-                  <div className="flex items-center gap-1">
-                    <span>Czerwoni:</span>
-                    {lobby.bansRed.map((id, i) => (
-                      <IconImg
-                        key={i}
-                        src={staticData?.champions[id]?.iconUrl}
-                        alt={staticData?.champions[id]?.name || ''}
-                        className="w-5 h-5 grayscale opacity-80"
-                        rounded="rounded"
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setSwapPending(null);
+                  void window.leagueFriendly.resetLaneOrder();
+                }}
+                title="Przywróć domyślny układ linii TOP → JGL → MID → ADC → SUP"
+                className="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-obsidian-800 border border-obsidian-600 text-slate-300 hover:border-hextech-gold/50 hover:text-hextech-goldLight transition"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Resetuj układ</span>
+              </button>
+
+              {(lobby.bansBlue.length > 0 || lobby.bansRed.length > 0) && (
+                <div className="flex items-center gap-3 text-[10px] text-slate-400">
+                  {lobby.bansBlue.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <span>Bany niebiescy:</span>
+                      {lobby.bansBlue.map((id, i) => (
+                        <IconImg
+                          key={i}
+                          src={staticData?.champions[id]?.iconUrl}
+                          alt={staticData?.champions[id]?.name || ''}
+                          className="w-5 h-5 grayscale opacity-80"
+                          rounded="rounded"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {lobby.bansRed.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      <span>Czerwoni:</span>
+                      {lobby.bansRed.map((id, i) => (
+                        <IconImg
+                          key={i}
+                          src={staticData?.champions[id]?.iconUrl}
+                          alt={staticData?.champions[id]?.name || ''}
+                          className="w-5 h-5 grayscale opacity-80"
+                          rounded="rounded"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className={`grid gap-2.5 ${compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-2'}`}>
@@ -322,13 +448,13 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300 px-1">
                 Twoja drużyna ({lobby.allies.length})
               </div>
-              {lobby.allies.map(renderPlayerCard)}
+              {lobby.allies.map((p, i) => renderPlayerCard(p, i, lobby.allies.length))}
             </div>
             <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
               <div className="text-[11px] font-bold uppercase tracking-wider text-rose-300 px-1">
                 Przeciwnicy ({lobby.enemies.length})
               </div>
-              {lobby.enemies.map(renderPlayerCard)}
+              {lobby.enemies.map((p, i) => renderPlayerCard(p, i, lobby.enemies.length))}
             </div>
           </div>
         </div>

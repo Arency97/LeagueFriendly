@@ -21,6 +21,11 @@ export function emptyLiveGoldState(): LiveGameGoldState {
     redTotalGold: 0,
     totalDiff: 0,
     lanes: [],
+    activePlayerChampionId: 0,
+    activePlayerRole: '',
+    activePlayerLevel: 0,
+    activePlayerAbilities: { Q: 0, W: 0, E: 0, R: 0 },
+    activePlayerSpentSkillPoints: 0,
     source: 'none',
   };
 }
@@ -33,8 +38,12 @@ export function calculateLiveGoldFromPayload(
   if (allPlayers.length === 0) return emptyLiveGoldState();
 
   const activeName = String(
-    payload?.activePlayer?.riotId || payload?.activePlayer?.summonerName || ''
+    payload?.activePlayer?.riotId ||
+      payload?.activePlayer?.summonerName ||
+      payload?.activePlayer?.riotIdGameName ||
+      ''
   ).toLowerCase();
+  const activeGameNameOnly = String(payload?.activePlayer?.riotIdGameName || '').toLowerCase();
 
   const mapped: LiveGoldPlayer[] = allPlayers.map((p) => {
     const rawItems: any[] = Array.isArray(p.items) ? p.items : [];
@@ -70,7 +79,9 @@ export function calculateLiveGoldFromPayload(
       itemGold,
       items,
       isDead: Boolean(p.isDead),
-      isLocalPlayer: activeName !== '' && riotId.toLowerCase() === activeName,
+      isLocalPlayer:
+        (activeName !== '' && riotId.toLowerCase() === activeName) ||
+        (activeGameNameOnly !== '' && riotId.toLowerCase().split('#')[0] === activeGameNameOnly),
     };
   });
 
@@ -114,6 +125,15 @@ export function calculateLiveGoldFromPayload(
   const blueTotalGold = blueTeam.reduce((sum, p) => sum + p.itemGold, 0);
   const redTotalGold = redTeam.reduce((sum, p) => sum + p.itemGold, 0);
 
+  const localPlayer = mapped.find((p) => p.isLocalPlayer);
+  const abilitiesRaw = payload?.activePlayer?.abilities || {};
+  const qLvl = Number(abilitiesRaw?.Q?.abilityLevel ?? 0);
+  const wLvl = Number(abilitiesRaw?.W?.abilityLevel ?? 0);
+  const eLvl = Number(abilitiesRaw?.E?.abilityLevel ?? 0);
+  const rLvl = Number(abilitiesRaw?.R?.abilityLevel ?? 0);
+  const spentSkillPoints = qLvl + wLvl + eLvl + rLvl;
+  const activePlayerLevel = Number(payload?.activePlayer?.level ?? localPlayer?.level ?? 0);
+
   return {
     isActive: true,
     gameTime: Number(payload?.gameData?.gameTime ?? 0),
@@ -122,6 +142,11 @@ export function calculateLiveGoldFromPayload(
     redTotalGold,
     totalDiff: blueTotalGold - redTotalGold,
     lanes,
+    activePlayerChampionId: localPlayer?.championId ?? 0,
+    activePlayerRole: localPlayer?.role ?? '',
+    activePlayerLevel,
+    activePlayerAbilities: { Q: qLvl, W: wLvl, E: eLvl, R: rLvl },
+    activePlayerSpentSkillPoints: spentSkillPoints,
     source: 'liveclient',
   };
 }

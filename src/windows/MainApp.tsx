@@ -103,6 +103,7 @@ export const MainApp: React.FC<MainAppProps> = ({ snapshot, staticData }) => {
               activeBuild={snapshot.activeBuild}
               flashSlot={snapshot.settings.flashSlot}
               importStatus={snapshot.importStatus}
+              liveGold={snapshot.liveGold}
               onSelectBuild={async (id, r, force) => {
                 await window.leagueFriendly.getChampionBuild(id, r, force);
               }}

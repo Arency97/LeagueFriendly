@@ -271,6 +271,15 @@ export class RiotApiService {
     return records;
   }
 
+  async getSummonerByPuuid(puuid: string): Promise<{ summonerLevel: number } | null> {
+    if (!puuid) return null;
+    const res = await this.requestJson<{ summonerLevel?: number }>(
+      `${this.getPlatformHost()}/lol/summoner/v4/summoners/by-puuid/${encodeURIComponent(puuid)}`
+    );
+    if (res.status !== 200 || !res.data) return null;
+    return { summonerLevel: Number(res.data.summonerLevel ?? 0) };
+  }
+
   async getActiveSpectatorGame(puuid: string): Promise<RiotSpectatorGame | null> {
     if (!puuid) return null;
     const res = await this.requestJson<RiotSpectatorGame>(
@@ -304,11 +313,16 @@ export class RiotApiService {
       return result;
     }
 
-    const [rankedList, masteryPoints, records] = await Promise.all([
+    const [rankedList, masteryPoints, records, summonerInfo] = await Promise.all([
       this.getRankedByPuuid(puuid),
       pickedChampionId > 0 ? this.getChampionMastery(puuid, pickedChampionId) : Promise.resolve(0),
       this.getRecentMatches(puuid, maxMatches),
+      this.getSummonerByPuuid(puuid),
     ]);
+
+    if (summonerInfo?.summonerLevel && summonerInfo.summonerLevel > 0) {
+      result.summonerLevel = summonerInfo.summonerLevel;
+    }
 
     const solo =
       rankedList.find((e) => e.queueType === 'RANKED_SOLO_5x5') ||

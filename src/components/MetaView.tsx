@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search, ArrowUpDown } from 'lucide-react';
-import { ChampionBuild, ImportStatus, MetaTierEntry, RoleKey, StaticGameData } from '../shared/types';
+import { ChampionBuild, ImportStatus, LiveGameGoldState, MetaTierEntry, RoleKey, StaticGameData } from '../shared/types';
 import { IconImg } from './IconImg';
 import { BuildPanel } from './BuildPanel';
 
@@ -9,6 +9,7 @@ interface MetaViewProps {
   activeBuild: ChampionBuild | null;
   flashSlot: 'D' | 'F';
   importStatus: ImportStatus | null;
+  liveGold?: LiveGameGoldState | null;
   compact?: boolean;
   onSelectBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) => Promise<void>;
   onImport: (type: 'all' | 'runes' | 'spells' | 'items', championId: number, role: RoleKey) => Promise<void>;
@@ -48,6 +49,7 @@ export const MetaView: React.FC<MetaViewProps> = ({
   activeBuild,
   flashSlot,
   importStatus,
+  liveGold,
   compact = false,
   onSelectBuild,
   onImport,
@@ -160,6 +162,7 @@ export const MetaView: React.FC<MetaViewProps> = ({
           staticData={staticData}
           flashSlot={flashSlot}
           importStatus={importStatus}
+          liveGold={liveGold}
           loading={loadingBuild}
           onRefresh={() => void handleSelectChamp(activeBuild.championId, activeBuild.role, true)}
           onImport={onImport}

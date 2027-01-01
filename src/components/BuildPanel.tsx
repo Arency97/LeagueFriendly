@@ -9,7 +9,7 @@ import {
   ShoppingBag,
   Zap,
 } from 'lucide-react';
-import { ChampionBuild, ImportStatus, RoleKey, StaticGameData } from '../shared/types';
+import { ChampionBuild, ImportStatus, LiveGameGoldState, RoleKey, StaticGameData } from '../shared/types';
 import { IconImg } from './IconImg';
 
 interface BuildPanelProps {
@@ -17,6 +17,7 @@ interface BuildPanelProps {
   staticData: StaticGameData | null;
   flashSlot: 'D' | 'F';
   importStatus: ImportStatus | null;
+  liveGold?: LiveGameGoldState | null;
   compact?: boolean;
   loading?: boolean;
   onRefresh?: () => void;
@@ -53,6 +54,7 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
   staticData,
   flashSlot,
   importStatus,
+  liveGold,
   compact = false,
   loading = false,
   onRefresh,
@@ -468,38 +470,89 @@ export const BuildPanel: React.FC<BuildPanelProps> = ({
             ))}
           </div>
 
-          {/* Skill Order */}
-          <div className="lf-card rounded-xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Kolejność rozwijania umiejętności
-              </h3>
-              <div className="flex items-center gap-1">
-                {build.skillMaxOrder.split('').map((k, idx) => (
-                  <React.Fragment key={idx}>
-                    <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded border ${SKILL_COLORS[k] || ''}`}>
-                      {k}
-                    </span>
-                    {idx < 2 && <span className="text-slate-500 text-[10px]">›</span>}
-                  </React.Fragment>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-18 gap-1 overflow-x-auto pb-1" style={{ gridTemplateColumns: 'repeat(18, minmax(22px, 1fr))' }}>
-              {build.skillOrder.slice(0, 18).map((skill, idx) => (
-                <div key={idx} className="flex flex-col items-center gap-0.5">
-                  <span className="text-[9px] text-slate-500 tabular-nums">{idx + 1}</span>
-                  <div
-                    className={`w-full h-6 rounded flex items-center justify-center text-[10px] font-extrabold border ${
-                      SKILL_COLORS[skill] || 'bg-obsidian-800 text-slate-300 border-obsidian-600'
-                    }`}
-                  >
-                    {skill}
+          {/* Skill Order with Live Level & Unspent Point Highlight */}
+          {(() => {
+            const isMatchingLive =
+              Boolean(liveGold?.isActive) &&
+              liveGold!.activePlayerChampionId === build.championId &&
+              liveGold!.activePlayerLevel > 0;
+            const spent = isMatchingLive ? liveGold!.activePlayerSpentSkillPoints : 0;
+            const level = isMatchingLive ? liveGold!.activePlayerLevel : 0;
+            const hasUnspent = isMatchingLive && level > spent && spent < 18;
+            const targetSlotIdx = isMatchingLive
+              ? Math.min(17, hasUnspent ? spent : Math.max(0, level))
+              : -1;
+            const nextSkill = targetSlotIdx >= 0 ? build.skillOrder[targetSlotIdx] : '';
+
+            return (
+              <div className="lf-card rounded-xl p-4">
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Kolejność rozwijania umiejętności
+                    </h3>
+                    {isMatchingLive && nextSkill && (
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border flex items-center gap-1 ${
+                          hasUnspent
+                            ? 'bg-hextech-cyan/20 border-hextech-cyan text-hextech-cyan shadow-cyan animate-pulse'
+                            : 'bg-obsidian-800 border-obsidian-500 text-slate-200'
+                        }`}
+                      >
+                        <span>
+                          {hasUnspent
+                            ? `TERAZ DODAJ (Poz. ${spent + 1}):`
+                            : `Poz. ${level} • Następny (Poz. ${Math.min(18, level + 1)}):`}
+                        </span>
+                        <span className={`px-1 rounded border ${SKILL_COLORS[nextSkill] || ''}`}>
+                          {nextSkill}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {build.skillMaxOrder.split('').map((k, idx) => (
+                      <React.Fragment key={idx}>
+                        <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded border ${SKILL_COLORS[k] || ''}`}>
+                          {k}
+                        </span>
+                        {idx < 2 && <span className="text-slate-500 text-[10px]">›</span>}
+                      </React.Fragment>
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="grid grid-cols-18 gap-1 overflow-x-auto pb-1 pt-0.5" style={{ gridTemplateColumns: 'repeat(18, minmax(22px, 1fr))' }}>
+                  {build.skillOrder.slice(0, 18).map((skill, idx) => {
+                    const isDone = isMatchingLive && idx < spent;
+                    const isNext = isMatchingLive && idx === targetSlotIdx;
+                    return (
+                      <div key={idx} className="flex flex-col items-center gap-0.5">
+                        <span
+                          className={`text-[9px] tabular-nums ${
+                            isNext ? 'text-hextech-cyan font-black' : isDone ? 'text-slate-600' : 'text-slate-500'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div
+                          className={`w-full h-6 rounded flex items-center justify-center text-[10px] font-extrabold border transition relative ${
+                            isNext
+                              ? `${SKILL_COLORS[skill] || ''} ring-2 ring-hextech-cyan scale-110 shadow-cyan z-10`
+                              : isDone
+                              ? 'bg-obsidian-900/70 text-slate-600 border-obsidian-700/60 opacity-45'
+                              : SKILL_COLORS[skill] || 'bg-obsidian-800 text-slate-300 border-obsidian-600'
+                          }`}
+                          title={isDone ? 'Już rozwinięte' : isNext ? (hasUnspent ? 'Dodaj teraz!' : 'Następny poziom') : undefined}
+                        >
+                          {skill}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Counters (only when available) */}
           {!compact && build.counters.length > 0 && (

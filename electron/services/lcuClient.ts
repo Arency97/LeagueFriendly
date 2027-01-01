@@ -52,6 +52,27 @@ function mapPosition(pos: string | undefined, isAram = false): RoleKey | '' {
   }
 }
 
+const LANE_SORT_ORDER: Record<string, number> = {
+  top: 0,
+  jungle: 1,
+  mid: 2,
+  adc: 3,
+  support: 4,
+  aram: 5,
+  '': 6,
+};
+
+function sortTeamByLane(players: LobbyPlayer[]): LobbyPlayer[] {
+  for (const p of players) {
+    if (!p.assignedPosition && (p.spell1Id === 11 || p.spell2Id === 11)) {
+      p.assignedPosition = 'jungle';
+    }
+  }
+  return [...players].sort(
+    (a, b) => (LANE_SORT_ORDER[a.assignedPosition] ?? 6) - (LANE_SORT_ORDER[b.assignedPosition] ?? 6)
+  );
+}
+
 export function emptyLobbyState(phase: GameflowPhase = 'None'): LobbyState {
   return {
     queueId: 0,
@@ -104,6 +125,7 @@ export class LcuClientService {
   private inGameScoutKey = '';
   private inGameScouted = false;
   private liveFallbackTried = false;
+  private liveRoleHints: Map<number, RoleKey> = new Map();
 
   constructor(ddragon: DataDragonService, riotApi: RiotApiService, callbacks: LcuCallbacks) {
     this.ddragon = ddragon;
@@ -416,6 +438,16 @@ export class LcuClientService {
    * and Layers 1 & 2 haven't populated in-game player ranks yet.
    */
   public ensureInGameScoutedFromLiveData(liveGold: LiveGameGoldState): void {
+    if (liveGold.isActive) {
+      for (const lane of liveGold.lanes) {
+        if (lane.blue?.championId && lane.blue.role) {
+          this.liveRoleHints.set(lane.blue.championId, lane.blue.role);
+        }
+        if (lane.red?.championId && lane.red.role) {
+          this.liveRoleHints.set(lane.red.championId, lane.red.role);
+        }
+      }
+    }
     if (!liveGold.isActive || this.spectatorInFlight || this.inGameScouted || this.liveFallbackTried) {
       return;
     }
@@ -447,6 +479,7 @@ export class LcuClientService {
           spell2Id: 14,
           isLocalPlayer: p.isLocalPlayer,
           isHiddenRanked: false,
+          summonerLevel: 0,
           tier: 'UNRANKED',
           division: '',
           lp: 0,
@@ -473,8 +506,8 @@ export class LcuClientService {
           phase: 'InProgress',
           myChampionId: my?.championId ?? 0,
           myRole: (my?.assignedPosition as RoleKey) || (isAram ? 'aram' : 'mid'),
-          allies: roster.filter((p) => p.team === 'blue'),
-          enemies: roster.filter((p) => p.team === 'red'),
+          allies: sortTeamByLane(roster.filter((p) => p.team === 'blue')),
+          enemies: sortTeamByLane(roster.filter((p) => p.team === 'red')),
           bansBlue: [],
           bansRed: [],
           source: 'lcu',
@@ -499,6 +532,7 @@ export class LcuClientService {
             if (sum?.puuid) {
               puuid = String(sum.puuid);
               summonerId = Number(sum.summonerId ?? 0);
+              if (sum.summonerLevel) player.summonerLevel = Number(sum.summonerLevel);
             }
           } catch {
             // Try Riot API account lookup below
@@ -579,6 +613,7 @@ export class LcuClientService {
                   (puuid && puuid === this.status.puuid) ||
                   (summonerId > 0 && summonerId === this.status.summonerId),
                 isHiddenRanked: false,
+                summonerLevel: Number(entry?.summonerLevel ?? 0),
                 tier: 'UNRANKED',
                 division: '',
                 lp: 0,
@@ -607,32 +642,38 @@ export class LcuClientService {
                 phase: 'InProgress',
                 myChampionId: myEntry?.championId ?? 0,
                 myRole: (myEntry?.assignedPosition as RoleKey) || (isAram ? 'aram' : 'mid'),
-                allies: [...allies],
-                enemies: [...enemies],
+                allies: sortTeamByLane(allies),
+                enemies: sortTeamByLane(enemies),
                 bansBlue: [],
                 bansRed: [],
                 source: 'lcu',
               });
             };
 
-            // Resolve real Riot IDs (gameName#tagLine) before emitting so cards never show "Gracz 1..10"
+            // Resolve real Riot IDs + account levels + live role hints before emitting
             const allPlayers = [...allies, ...enemies];
             await Promise.all(
               allPlayers.map(async (p) => {
+                if (!p.assignedPosition && this.liveRoleHints.has(p.championId)) {
+                  p.assignedPosition = this.liveRoleHints.get(p.championId)!;
+                }
                 const isPlaceholder = !p.displayName || /^Gracz\s+\d+$/i.test(p.displayName);
-                if (!isPlaceholder) return;
+                const needsLevel = !p.summonerLevel;
+                if (!isPlaceholder && !needsLevel) return;
                 if (p.puuid) {
                   try {
                     const s = await this.request<any>('GET', `/lol-summoner/v2/summoners/puuid/${p.puuid}`);
-                    if (s?.gameName) {
+                    if (s?.summonerLevel) p.summonerLevel = Number(s.summonerLevel);
+                    if (isPlaceholder && s?.gameName) {
                       p.displayName = String(s.gameName);
                       p.tagLine = String(s.tagLine || p.tagLine || '');
                       return;
                     }
-                    if (s?.displayName) {
+                    if (isPlaceholder && s?.displayName) {
                       p.displayName = String(s.displayName);
                       return;
                     }
+                    if (!isPlaceholder) return;
                   } catch {
                     // Try summonerId or Riot API below
                   }
@@ -640,20 +681,22 @@ export class LcuClientService {
                 if (p.summonerId > 0) {
                   try {
                     const s = await this.request<any>('GET', `/lol-summoner/v1/summoners/${p.summonerId}`);
-                    if (s?.gameName) {
+                    if (s?.summonerLevel) p.summonerLevel = Number(s.summonerLevel);
+                    if (isPlaceholder && s?.gameName) {
                       p.displayName = String(s.gameName);
                       p.tagLine = String(s.tagLine || p.tagLine || '');
                       return;
                     }
-                    if (s?.displayName) {
+                    if (isPlaceholder && s?.displayName) {
                       p.displayName = String(s.displayName);
                       return;
                     }
+                    if (!isPlaceholder) return;
                   } catch {
                     // Try Riot API below
                   }
                 }
-                if (p.puuid && this.riotApi.isConfigured()) {
+                if (isPlaceholder && p.puuid && this.riotApi.isConfigured()) {
                   const acc = await this.riotApi.getAccountByPuuid(p.puuid);
                   if (acc?.gameName) {
                     p.displayName = acc.gameName;
@@ -788,10 +831,13 @@ export class LcuClientService {
     if (
       this.riotApi.isConfigured() &&
       puuid &&
-      (result.tier === 'UNRANKED' || !result.recentGamesCount)
+      (result.tier === 'UNRANKED' || !result.recentGamesCount || !result.summonerLevel)
     ) {
       try {
         const apiScout = await this.riotApi.scoutPlayer(puuid, pickedChampId, 7);
+        if (!result.summonerLevel && apiScout.summonerLevel) {
+          result.summonerLevel = apiScout.summonerLevel;
+        }
         if (result.tier === 'UNRANKED' && apiScout.tier && apiScout.tier !== 'UNRANKED') {
           result.tier = apiScout.tier;
           result.division = apiScout.division;
@@ -862,6 +908,7 @@ export class LcuClientService {
         spell2Id: Number(p.spell2Id ?? 14),
         isLocalPlayer: p.puuid === localPuuid,
         isHiddenRanked: false,
+        summonerLevel: 0,
         tier: 'UNRANKED',
         division: '',
         lp: 0,
@@ -884,6 +931,11 @@ export class LcuClientService {
     const enemies = enemyRaw.map((p, i) => mapParticipant(p, 'red', allyRaw.length + i));
 
     const emit = () => {
+      for (const p of [...allies, ...enemies]) {
+        if (!p.assignedPosition && this.liveRoleHints.has(p.championId)) {
+          p.assignedPosition = this.liveRoleHints.get(p.championId)!;
+        }
+      }
       this.callbacks.onLobbyChange({
         queueId: game.gameQueueConfigId,
         queueName: QUEUE_NAMES[game.gameQueueConfigId] || game.gameMode || 'Mecz na żywo',
@@ -891,8 +943,8 @@ export class LcuClientService {
         phase: 'InProgress',
         myChampionId: Number(localEntry?.championId ?? 0),
         myRole: isAram ? 'aram' : 'mid',
-        allies: [...allies],
-        enemies: [...enemies],
+        allies: sortTeamByLane(allies),
+        enemies: sortTeamByLane(enemies),
         bansBlue: [],
         bansRed: [],
         source: 'lcu',
@@ -955,6 +1007,7 @@ export class LcuClientService {
         spell2Id: Number(entry?.spell2Id ?? 14),
         isLocalPlayer: isLocal,
         isHiddenRanked: isHidden,
+        summonerLevel: 0,
         tier: isHidden ? 'HIDDEN' : 'UNRANKED',
         division: '',
         lp: 0,
@@ -971,6 +1024,12 @@ export class LcuClientService {
       };
 
       if (!isHidden && puuid) {
+        try {
+          const s = await this.request<any>('GET', `/lol-summoner/v2/summoners/puuid/${puuid}`);
+          if (s?.summonerLevel) base.summonerLevel = Number(s.summonerLevel);
+        } catch {
+          // Non-fatal
+        }
         const scouted = await this.scoutPlayer(puuid, summonerId, champId, isAram);
         Object.assign(base, scouted);
       }
@@ -997,8 +1056,8 @@ export class LcuClientService {
       phase: 'ChampSelect',
       myChampionId,
       myRole,
-      allies,
-      enemies,
+      allies: sortTeamByLane(allies),
+      enemies: sortTeamByLane(enemies),
       bansBlue,
       bansRed,
       source: 'lcu',

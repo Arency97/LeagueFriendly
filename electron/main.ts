@@ -74,6 +74,41 @@ let registeredHotkey = '';
 let lastOverlayToggleAt = 0;
 let resizeSaveTimer: NodeJS.Timeout | null = null;
 let snapshotThrottle: NodeJS.Timeout | null = null;
+let manualBlueOrder: number[] | null = null;
+let manualRedOrder: number[] | null = null;
+let autoLoadedLiveChampKey = '';
+
+function applyOrder<T>(items: T[], order: number[] | null): T[] {
+  if (!order || order.length !== items.length) return items;
+  return order.map((idx) => items[idx]).filter((x): x is T => x !== undefined);
+}
+
+function applyManualLaneOrderToLobby(lobby: LobbyState): LobbyState {
+  return {
+    ...lobby,
+    allies: applyOrder(lobby.allies, manualBlueOrder),
+    enemies: applyOrder(lobby.enemies, manualRedOrder),
+  };
+}
+
+function applyManualLaneOrderToLiveGold(gold: LiveGameGoldState): LiveGameGoldState {
+  if (!gold.isActive || (!manualBlueOrder && !manualRedOrder)) return gold;
+  const blues = applyOrder(gold.lanes.map((l) => l.blue), manualBlueOrder);
+  const reds = applyOrder(gold.lanes.map((l) => l.red), manualRedOrder);
+  return {
+    ...gold,
+    lanes: gold.lanes.map((lane, i) => {
+      const b = blues[i] ?? null;
+      const r = reds[i] ?? null;
+      return {
+        ...lane,
+        blue: b,
+        red: r,
+        diff: (b?.itemGold ?? 0) - (r?.itemGold ?? 0),
+      };
+    }),
+  };
+}
 
 function getWindowUrl(windowName: 'main' | 'overlay' | 'tab-gold'): string {
   if (DEV_SERVER_URL) {
@@ -96,9 +131,9 @@ function buildSnapshot(): AppSnapshot {
     lcu: lcuClient.getStatus(),
     staticDataReady: Boolean(staticData),
     staticVersion: staticData?.version || '16.24.1',
-    lobby: demo ? buildDemoLobby() : lobbyState,
+    lobby: applyManualLaneOrderToLobby(demo ? buildDemoLobby() : lobbyState),
     activeBuild,
-    liveGold: demo ? buildDemoLiveGold(ddragon) : liveGoldState,
+    liveGold: applyManualLaneOrderToLiveGold(demo ? buildDemoLiveGold(ddragon) : liveGoldState),
     tabOverlay: tabOverlayState,
     afterGameHistory: demo ? [...demoHistory, ...realHistory] : realHistory,
     importStatus,
@@ -569,6 +604,28 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('lf:testRiotApiKey', () => riotApi.testKey());
 
+  ipcMain.handle('lf:swapLobbyPlayers', (_ev, team: 'blue' | 'red', idxA: number, idxB: number) => {
+    const snapLobby = settingsStore.getSettings().demoMode ? buildDemoLobby() : lobbyState;
+    const len = team === 'blue' ? snapLobby.allies.length : snapLobby.enemies.length;
+    if (len < 2 || idxA < 0 || idxB < 0 || idxA >= len || idxB >= len || idxA === idxB) return;
+    if (team === 'blue') {
+      const ord = manualBlueOrder && manualBlueOrder.length === len ? [...manualBlueOrder] : Array.from({ length: len }, (_, i) => i);
+      [ord[idxA], ord[idxB]] = [ord[idxB], ord[idxA]];
+      manualBlueOrder = ord;
+    } else {
+      const ord = manualRedOrder && manualRedOrder.length === len ? [...manualRedOrder] : Array.from({ length: len }, (_, i) => i);
+      [ord[idxA], ord[idxB]] = [ord[idxB], ord[idxA]];
+      manualRedOrder = ord;
+    }
+    broadcastSnapshot();
+  });
+
+  ipcMain.handle('lf:resetLaneOrder', () => {
+    manualBlueOrder = null;
+    manualRedOrder = null;
+    broadcastSnapshot();
+  });
+
   ipcMain.on('lf:windowAction', (_ev, action: 'minimize' | 'maximize' | 'hide' | 'quit') => {
     if (!mainWindow) return;
     if (action === 'minimize') mainWindow.minimize();
@@ -607,6 +664,16 @@ if (!gotLock) {
       if (state.isActive) {
         tabTracker.start();
         lcuClient.ensureInGameScoutedFromLiveData(state);
+        if (state.activePlayerChampionId > 0) {
+          const role = (state.activePlayerRole || 'mid') as RoleKey;
+          const key = `${state.activePlayerChampionId}:${role}`;
+          if (key !== autoLoadedLiveChampKey) {
+            autoLoadedLiveChampKey = key;
+            void fetchBuildFor(state.activePlayerChampionId, role).catch(() => {});
+          }
+        }
+      } else {
+        autoLoadedLiveChampKey = '';
       }
       updateTabOverlayWindow();
       broadcastSnapshot();
@@ -634,6 +701,11 @@ if (!gotLock) {
           livePoller.start();
         } else {
           livePoller.stop();
+          if (status.phase === 'None' || status.phase === 'Lobby' || status.phase === 'EndOfGame') {
+            manualBlueOrder = null;
+            manualRedOrder = null;
+            autoLoadedLiveChampKey = '';
+          }
         }
         broadcastSnapshot();
       },

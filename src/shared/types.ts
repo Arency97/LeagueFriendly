@@ -135,6 +135,7 @@ export interface LobbyPlayer {
   spell2Id: number;
   isLocalPlayer: boolean;
   isHiddenRanked: boolean;
+  summonerLevel: number;
   tier: string;
   division: string;
   lp: number;
@@ -255,6 +256,11 @@ export interface LiveGameGoldState {
   redTotalGold: number;
   totalDiff: number; // blue - red
   lanes: LiveGoldLaneDiff[];
+  activePlayerChampionId: number;
+  activePlayerRole: RoleKey | '';
+  activePlayerLevel: number;
+  activePlayerAbilities: { Q: number; W: number; E: number; R: number };
+  activePlayerSpentSkillPoints: number;
   source: 'liveclient' | 'demo' | 'none';
 }
 
@@ -345,6 +351,8 @@ export interface LeagueFriendlyBridge {
   importAll: (championId: number, role: RoleKey) => Promise<ImportStatus>;
   refreshMetaCache: () => Promise<{ cleared: boolean }>;
   testRiotApiKey: () => Promise<{ ok: boolean; message: string }>;
+  swapLobbyPlayers: (team: 'blue' | 'red', idxA: number, idxB: number) => Promise<void>;
+  resetLaneOrder: () => Promise<void>;
   windowAction: (action: 'minimize' | 'maximize' | 'hide' | 'quit') => void;
   onSnapshot: (callback: (snapshot: AppSnapshot) => void) => () => void;
 }

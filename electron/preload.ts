@@ -19,6 +19,9 @@ const bridge: LeagueFriendlyBridge = {
   importAll: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importAll', championId, role),
   refreshMetaCache: () => ipcRenderer.invoke('lf:refreshMetaCache'),
   testRiotApiKey: () => ipcRenderer.invoke('lf:testRiotApiKey'),
+  swapLobbyPlayers: (team: 'blue' | 'red', idxA: number, idxB: number) =>
+    ipcRenderer.invoke('lf:swapLobbyPlayers', team, idxA, idxB),
+  resetLaneOrder: () => ipcRenderer.invoke('lf:resetLaneOrder'),
   windowAction: (action: 'minimize' | 'maximize' | 'hide' | 'quit') => ipcRenderer.send('lf:windowAction', action),
   onSnapshot: (callback: (snapshot: AppSnapshot) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, snapshot: AppSnapshot) => callback(snapshot);

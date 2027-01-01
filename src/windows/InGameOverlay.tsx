@@ -201,6 +201,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               staticData={staticData}
               flashSlot={snapshot.settings.flashSlot}
               importStatus={snapshot.importStatus}
+              liveGold={snapshot.liveGold}
               compact
               onImport={handleImport}
             />
@@ -211,6 +212,7 @@ export const InGameOverlay: React.FC<InGameOverlayProps> = ({ snapshot, staticDa
               activeBuild={snapshot.activeBuild}
               flashSlot={snapshot.settings.flashSlot}
               importStatus={snapshot.importStatus}
+              liveGold={snapshot.liveGold}
               compact
               onSelectBuild={async (id, r, force) => {
                 await window.leagueFriendly.getChampionBuild(id, r, force);

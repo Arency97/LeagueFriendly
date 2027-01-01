@@ -12,6 +12,20 @@ Każde wydanie otrzymuje:
 
 ---
 
+## [1.1.0] — 2027-01-01
+
+### Dodano
+- **Podświetlanie następnej umiejętności na żywo** w zakładce **Build & Runy** (Live Client Data API `activePlayer.level` + `abilities`): gdy masz nieprzydzielony punkt umiejętności, pasek wyświetla świecącą plakietkę **`TERAZ DODAJ (Poz. X): [Q/W/E/R]`** i podświetla odpowiedni poziom w siatce 1–18 (z automatycznym ładowaniem buildu dla Twojej aktualnej postaci).
+- **Poziom konta (`Poz. X`) pod rangą** dla każdego gracza (z wyróżnieniem niskich kont `< 55 lvl` na bursztynowo — przydatne szczególnie przy `Unranked`).
+- **Ręczne zamienianie linii (swapy)** na kartach 5v5: przycisk zamiany **`⇅`** (kliknij dwóch graczy w tej samej drużynie), strzałki **`↑`/`↓`** oraz przycisk **„Resetuj układ”**. Zamiana aktualizuje jednocześnie karty 5v5 **oraz nakładkę złota pod `Tab`**.
+- Automatyczne czyszczenie starych paczek `.exe` i `.blockmap` w folderze `release/` przed każdym nowym buildem (`scripts/clean-release.js`).
+
+### Poprawiono
+- **Kanoniczne parowanie linii `TOP → JGL → MID → ADC → SUP`** w lobby, ekranie ładowania i trakcie gry (w tym automatyczne wykrywanie junglera po Smite oraz krzyżowe dopasowanie ról z Live Client Data API).
+- **Znacznie czytelniejsza nakładka złota pod `Tab`**: wysoki kontrast na ciemnym nieprzezroczystym tle z wyraźnym cieniem i grubszym fontem, **bez znaków `+` i `-`** — wyświetlana jest wyłącznie różnica złota w kolorze prowadzącej drużyny (niebieski `◀` / czerwony `▶`).
+
+---
+
 ## [1.0.1] — 2027-01-01
 
 ### Dodano
