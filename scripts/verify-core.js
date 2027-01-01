@@ -1,0 +1,108 @@
+const assert = require('assert');
+const { DataDragonService, normalizePerkIdsForLcu } = require('../dist-electron/electron/services/dataDragon');
+const { UGGMetaProvider } = require('../dist-electron/electron/services/metaProvider');
+const { analyzePlaystyle } = require('../dist-electron/electron/services/playstyleAnalyzer');
+const { calculateLiveGoldFromPayload } = require('../dist-electron/electron/services/liveClientApi');
+
+async function main() {
+  console.log('1) Testing DataDragonService...');
+  const ddragon = new DataDragonService();
+  const staticData = await ddragon.load('pl_PL', true);
+  assert(staticData.version, 'version missing');
+  assert(Object.keys(staticData.champions).length > 150, 'expected >150 champions');
+  assert(Object.keys(staticData.items).length > 100, 'expected >100 items');
+  assert(Object.keys(staticData.spells).length > 5, 'expected >5 spells');
+  assert(staticData.runeTrees.length === 5, 'expected 5 rune trees');
+  console.log(
+    `   OK: patch=${staticData.version}, champs=${Object.keys(staticData.champions).length}, items=${Object.keys(staticData.items).length}, runes=${staticData.runeTrees.length}`
+  );
+
+  console.log('2) Testing UGGMetaProvider live Ahri Mid + ARAM...');
+  const meta = new UGGMetaProvider();
+  const ahriMid = await meta.getBuild(103, 'mid', staticData.version, staticData.runeTrees, true);
+  assert(ahriMid.selectedPerkIds.length === 9, `expected 9 perkIds, got ${ahriMid.selectedPerkIds.length}`);
+  assert(ahriMid.spells.length === 2, 'expected 2 spells');
+  assert(ahriMid.coreItems.length >= 2, 'expected >=2 core items');
+  console.log(
+    `   OK Mid: source=${ahriMid.source}, tier=${ahriMid.tier}, WR=${ahriMid.winRate}%, pick=${ahriMid.pickRate}%, ban=${ahriMid.banRate}%, perks=[${ahriMid.selectedPerkIds.join(',')}], core=[${ahriMid.coreItems.join(',')}]`
+  );
+
+  const ahriAram = await meta.getBuild(103, 'aram', staticData.version, staticData.runeTrees, true);
+  assert(ahriAram.selectedPerkIds.length === 9, 'ARAM expected 9 perkIds');
+  console.log(
+    `   OK ARAM: source=${ahriAram.source}, WR=${ahriAram.winRate}%, perks=[${ahriAram.selectedPerkIds.join(',')}]`
+  );
+
+  console.log('3) Testing normalizePerkIdsForLcu ordering...');
+  const norm = normalizePerkIdsForLcu(
+    staticData.runeTrees,
+    8100,
+    8200,
+    [8106, 8139, 8226, 8112, 8237, 8140], // intentionally shuffled
+    ['5005', '5008', '5011']
+  );
+  assert.strictEqual(norm.selectedPerkIds[0], 8112, 'keystone must be first');
+  assert.strictEqual(norm.selectedPerkIds.length, 9, 'must return 9 elements');
+  console.log(`   OK: normalized=[${norm.selectedPerkIds.join(',')}]`);
+
+  console.log('4) Testing playstyleAnalyzer...');
+  const analysis = analyzePlaystyle(
+    [
+      { championId: 103, win: true, kills: 10, deaths: 2, assists: 8, cs: 250, visionScore: 45, durationSec: 1800, firstBloodKill: true },
+      { championId: 103, win: true, kills: 9, deaths: 3, assists: 7, cs: 245, visionScore: 42, durationSec: 1800, firstBloodKill: false },
+      { championId: 103, win: true, kills: 11, deaths: 2, assists: 9, cs: 260, visionScore: 48, durationSec: 1800, firstBloodKill: true },
+      { championId: 103, win: false, kills: 6, deaths: 4, assists: 5, cs: 230, visionScore: 40, durationSec: 1800, firstBloodKill: false },
+    ],
+    103
+  );
+  const labels = analysis.tags.map((t) => t.label);
+  assert(labels.includes('Maszyna do farmy'), 'missing Maszyna do farmy');
+  assert(labels.includes('Mistrz wizji'), 'missing Mistrz wizji');
+  assert(labels.includes('OTP / Main'), 'missing OTP / Main');
+  assert(labels.includes('Seria wygranych (3x)'), 'missing Seria wygranych (3x)');
+  console.log(`   OK: tags=[${labels.join(', ')}]`);
+
+  console.log('5) Testing calculateLiveGoldFromPayload...');
+  const samplePayload = {
+    gameData: { gameTime: 900, gameMode: 'CLASSIC' },
+    activePlayer: { riotId: 'Player#EUW' },
+    allPlayers: [
+      {
+        riotId: 'Player#EUW',
+        summonerName: 'Player',
+        championName: 'Ahri',
+        team: 'ORDER',
+        position: 'MIDDLE',
+        level: 10,
+        isDead: false,
+        scores: { kills: 3, deaths: 0, assists: 2, creepScore: 120 },
+        items: [{ itemID: 3118, count: 1 }, { itemID: 1056, count: 1 }],
+      },
+      {
+        riotId: 'Enemy#EUW',
+        summonerName: 'Enemy',
+        championName: 'Zed',
+        team: 'CHAOS',
+        position: 'MIDDLE',
+        level: 9,
+        isDead: false,
+        scores: { kills: 0, deaths: 3, assists: 1, creepScore: 95 },
+        items: [{ itemID: 3134, count: 1 }, { itemID: 1036, count: 2 }],
+      },
+    ],
+  };
+  const gold = calculateLiveGoldFromPayload(samplePayload, ddragon);
+  const expectedBlue = ddragon.getItemGoldTotal(3118) + ddragon.getItemGoldTotal(1056);
+  const expectedRed = ddragon.getItemGoldTotal(3134) + ddragon.getItemGoldTotal(1036) * 2;
+  assert.strictEqual(gold.blueTotalGold, expectedBlue, 'blue item gold mismatch');
+  assert.strictEqual(gold.redTotalGold, expectedRed, 'red item gold mismatch');
+  assert.strictEqual(gold.totalDiff, expectedBlue - expectedRed, 'diff mismatch');
+  console.log(`   OK: blue=${gold.blueTotalGold}g, red=${gold.redTotalGold}g, diff=${gold.totalDiff}g`);
+
+  console.log('\nALL CORE CHECKS PASSED.');
+}
+
+main().catch((err) => {
+  console.error('VERIFY FAILED:', err);
+  process.exit(1);
+});

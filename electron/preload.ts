@@ -1,0 +1,29 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import { AppSettings, AppSnapshot, LeagueFriendlyBridge, RoleKey } from '../src/shared/types';
+
+const bridge: LeagueFriendlyBridge = {
+  getSnapshot: () => ipcRenderer.invoke('lf:getSnapshot'),
+  getStaticData: () => ipcRenderer.invoke('lf:getStaticData'),
+  updateSettings: (partial: Partial<AppSettings>) => ipcRenderer.invoke('lf:updateSettings', partial),
+  toggleDemoMode: (enabled: boolean) => ipcRenderer.invoke('lf:toggleDemoMode', enabled),
+  toggleOverlay: (visible?: boolean) => ipcRenderer.invoke('lf:toggleOverlay', visible),
+  previewTabOverlay: (durationMs?: number) => ipcRenderer.invoke('lf:previewTabOverlay', durationMs),
+  getChampionBuild: (championId: number, role: RoleKey, forceRefresh?: boolean) =>
+    ipcRenderer.invoke('lf:getChampionBuild', championId, role, forceRefresh),
+  getMetaTierList: (role: RoleKey, forceRefresh?: boolean) =>
+    ipcRenderer.invoke('lf:getMetaTierList', role, forceRefresh),
+  importRunes: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importRunes', championId, role),
+  importSpells: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importSpells', championId, role),
+  importItemSet: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importItemSet', championId, role),
+  importAll: (championId: number, role: RoleKey) => ipcRenderer.invoke('lf:importAll', championId, role),
+  refreshMetaCache: () => ipcRenderer.invoke('lf:refreshMetaCache'),
+  testRiotApiKey: () => ipcRenderer.invoke('lf:testRiotApiKey'),
+  windowAction: (action: 'minimize' | 'maximize' | 'hide' | 'quit') => ipcRenderer.send('lf:windowAction', action),
+  onSnapshot: (callback: (snapshot: AppSnapshot) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, snapshot: AppSnapshot) => callback(snapshot);
+    ipcRenderer.on('lf:snapshot', listener);
+    return () => ipcRenderer.removeListener('lf:snapshot', listener);
+  },
+};
+
+contextBridge.exposeInMainWorld('leagueFriendly', bridge);

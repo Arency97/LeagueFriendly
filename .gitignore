@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-electron/
+release/
+
+# Local user settings, API keys & caches (never commit secrets!)
+.env
+.env.*
+settings.json
+meta-cache.json
+ddragon-cache.json
+history.json
+
+# Logs & OS files
+*.log
+Thumbs.db
+.DS_Store
